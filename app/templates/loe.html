@@ -1,0 +1,106 @@
+{% extends 'base.html' %}
+{% block title %}LOE Criteria — Analog{% endblock %}
+{% block content %}
+  <h2>LOE Criteria</h2>
+  <p>Fill in the criteria to estimate Level of Effort for your project.</p>
+  
+  <form id="loeForm" class="criteria-form">
+    <div class="form-group">
+      <label>Project Name *</label>
+      <input type="text" name="project_name" required>
+    </div>
+    
+    <div class="form-group">
+      <label>Technical Complexity *</label>
+      <select name="technical_complexity" required>
+        <option value="">Select...</option>
+        <option value="low">Low</option>
+        <option value="medium">Medium</option>
+        <option value="high">High</option>
+        <option value="very_high">Very High</option>
+      </select>
+    </div>
+    
+    <div class="form-group">
+      <label>Data Availability *</label>
+      <label><input type="radio" name="data_availability" value="true" required> Yes</label>
+      <label><input type="radio" name="data_availability" value="false"> No</label>
+    </div>
+    
+    <div class="form-group">
+      <label>Integration Effort *</label>
+      <select name="integration_effort" required>
+        <option value="">Select...</option>
+        <option value="low">Low</option>
+        <option value="medium">Medium</option>
+        <option value="high">High</option>
+        <option value="very_high">Very High</option>
+      </select>
+    </div>
+    
+    <div class="form-group">
+      <label>Estimated Hours (optional)</label>
+      <input type="number" name="estimated_hours" min="0" step="0.5">
+    </div>
+    
+    <div class="form-group">
+      <label>Team Size (optional)</label>
+      <input type="number" name="team_size" min="1">
+    </div>
+    
+    <div class="form-group">
+      <label>Additional Notes</label>
+      <textarea name="additional_notes" rows="3"></textarea>
+    </div>
+    
+    <button type="submit" class="btn">Calculate LOE</button>
+    <a class="btn btn-secondary" href="/">Cancel</a>
+  </form>
+  
+  <div id="loeResult" class="result-box" style="display:none;">
+    <h3>Estimation Result</h3>
+    <div id="resultContent"></div>
+  </div>
+  
+  <script>
+    document.getElementById('loeForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const formData = new FormData(e.target);
+      const data = {
+        project_name: formData.get('project_name'),
+        technical_complexity: formData.get('technical_complexity'),
+        data_availability: formData.get('data_availability') === 'true',
+        integration_effort: formData.get('integration_effort'),
+        estimated_hours: formData.get('estimated_hours') ? parseFloat(formData.get('estimated_hours')) : null,
+        team_size: formData.get('team_size') ? parseInt(formData.get('team_size')) : null,
+        additional_notes: formData.get('additional_notes') || null
+      };
+      
+      try {
+        const response = await fetch('/api/loe', {
+          method: 'POST',
+          headers: {'Content-Type': 'application/json'},
+          body: JSON.stringify(data)
+        });
+        
+        const result = await response.json();
+        
+        if (response.ok) {
+          document.getElementById('resultContent').innerHTML = `
+            <p><strong>Project:</strong> ${result.project_name}</p>
+            <p><strong>Estimated Hours:</strong> ${result.estimated_hours}</p>
+            <p><strong>Confidence:</strong> ${(result.confidence_level * 100).toFixed(0)}%</p>
+            <p><strong>Recommendations:</strong></p>
+            <ul>${result.recommendations.map(r => `<li>${r}</li>`).join('')}</ul>
+          `;
+          document.getElementById('loeResult').style.display = 'block';
+          document.getElementById('loeResult').scrollIntoView({ behavior: 'smooth' });
+        } else {
+          alert('Error: ' + (result.error || 'Unknown error'));
+        }
+      } catch (error) {
+        alert('Request failed: ' + error.message);
+      }
+    });
+  </script>
+{% endblock %}

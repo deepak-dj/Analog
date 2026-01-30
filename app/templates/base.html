@@ -1,0 +1,251 @@
+  <!-- Delete Confirmation Modal -->
+  <div id="deleteModal" class="modal">
+    <div class="modal-content">
+      <h3>Confirm Delete</h3>
+      <p id="deleteMessage">Are you sure you want to delete this file?</p>
+      <div class="modal-buttons">
+        <button class="modal-btn modal-btn-cancel" onclick="closeDeleteModal()">Cancel</button>
+        <button class="modal-btn modal-btn-confirm" id="confirmDeleteBtn">Delete</button>
+      </div>
+    </div>
+  </div>
+    <script>
+    // Delete Modal logic
+    let deleteFormToSubmit = null;
+    function showDeleteModal(form) {
+      deleteFormToSubmit = form;
+      document.getElementById('deleteModal').style.display = 'flex';
+    }
+    function closeDeleteModal() {
+      document.getElementById('deleteModal').style.display = 'none';
+      deleteFormToSubmit = null;
+    }
+    document.addEventListener('DOMContentLoaded', function() {
+      var btn = document.getElementById('confirmDeleteBtn');
+      if (btn) {
+        btn.onclick = function() {
+          if (deleteFormToSubmit) deleteFormToSubmit.submit();
+          closeDeleteModal();
+        };
+      }
+    });
+    </script>
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Analog UI{% endblock %}</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='0.9em' font-size='90'>📊</text></svg>">
+  <link rel="stylesheet" href="/static/style.css">
+  <script>
+    // Show fixed criteria modal immediately for launch page
+    window.addEventListener('DOMContentLoaded', function() {
+      if (window.location.pathname === '/analog/launch') {
+        setTimeout(function() {
+          var modal = document.getElementById('fixedCriteriaModal');
+          if (modal) {
+            modal.style.display = 'flex';
+          }
+        }, 100);
+      }
+    });
+  </script>
+</head>
+<body>
+  <header class="site-header sticky-header">
+    <div class="container">
+      <div class="header-top">
+        <div class="header-left">
+          <h1 class="brand"><a href="/">Analogue System</a></h1>
+        </div>
+        <nav class="main-nav">
+          <a href="/">Home</a>
+          <div class="dropdown">
+            <button class="dropbtn">Analog</button>
+            <div class="dropdown-content">
+              <a href="/analog/loe">LOE</a>
+              <a href="/analog/launch">Launch</a>
+            </div>
+          </div>
+          <a href="/saved">Saved</a>
+          <!-- <a href="/result">Result</a> -->
+          {% if show_reset_button %}
+          <button class="reset-all-btn" onclick="showResetModal()">Reset all</button>
+          {% endif %}
+        </nav>
+        <div class="header-right">
+          <div class="user-profile">
+            <div class="user-avatar">
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="#0b5cff" width="24" height="24">
+                <path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"/>
+              </svg>
+            </div>
+            <span class="user-name">User</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Custom Modal -->
+  <div id="resetModal" class="modal">
+    <div class="modal-content">
+      <h3>Confirm Reset</h3>
+      <p>Are you sure you want to reset all data?</p>
+      <div class="modal-buttons">
+        <button class="modal-btn modal-btn-cancel" onclick="closeResetModal()">Cancel</button>
+        <button class="modal-btn modal-btn-confirm" onclick="confirmReset()">Reset</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Success Modal -->
+  <div id="successModal" class="modal">
+    <div class="modal-content">
+      <h3>Success</h3>
+      <p id="successMessage">Analogs found successfully!</p>
+      <div class="modal-buttons">
+        <button class="modal-btn modal-btn-confirm" onclick="closeSuccessModal()">OK</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Error Modal -->
+  <div id="errorModal" class="modal">
+    <div class="modal-content">
+      <h3>Error</h3>
+      <p id="errorMessage"></p>
+      <div class="modal-buttons">
+        <button class="modal-btn modal-btn-confirm" onclick="closeErrorModal()">OK</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Fixed Criteria Confirmation Modal -->
+  <div id="fixedCriteriaModal" class="modal">
+    <div class="modal-content">
+      <h3>Fixed Criteria</h3>
+      <p>Do you want to add fixed criteria?</p>
+      <div class="modal-buttons">
+        <button class="modal-btn modal-btn-cancel" onclick="closeFixedCriteriaModal(false)">No</button>
+        <button class="modal-btn modal-btn-confirm" onclick="closeFixedCriteriaModal(true)">Yes</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Global Loader -->
+  <div id="globalLoader" class="global-loader">
+    <div class="loader-content">
+      <div class="spinner"></div>
+      <div class="loader-text" id="loaderText">Loading...</div>
+    </div>
+  </div>
+
+  <script>
+    function showLoader(text) {
+      const loader = document.getElementById('globalLoader');
+      const loaderText = document.getElementById('loaderText');
+      if (loaderText && text) {
+        loaderText.textContent = text;
+      }
+      if (loader) {
+        loader.classList.add('active');
+      }
+    }
+
+    function hideLoader() {
+      const loader = document.getElementById('globalLoader');
+      if (loader) {
+        loader.classList.remove('active');
+      }
+    }
+
+    function showResetModal() {
+      document.getElementById('resetModal').style.display = 'flex';
+    }
+    
+    function closeResetModal() {
+      document.getElementById('resetModal').style.display = 'none';
+    }
+    
+    function confirmReset() {
+      localStorage.clear();
+      location.reload();
+    }
+
+    function showSuccessModal(message) {
+      document.getElementById('successMessage').textContent = message || 'Analogs found successfully!';
+      document.getElementById('successModal').style.display = 'flex';
+    }
+    
+    function closeSuccessModal() {
+      document.getElementById('successModal').style.display = 'none';
+    }
+
+    function showErrorModal(message) {
+      document.getElementById('errorMessage').textContent = message;
+      document.getElementById('errorModal').style.display = 'flex';
+    }
+    
+    function closeErrorModal() {
+      document.getElementById('errorModal').style.display = 'none';
+    }
+
+    function showFixedCriteriaModal() {
+      document.getElementById('fixedCriteriaModal').style.display = 'flex';
+    }
+    
+    function closeFixedCriteriaModal(addFixedCriteria) {
+      console.log('closeFixedCriteriaModal called with:', addFixedCriteria);
+      document.getElementById('fixedCriteriaModal').style.display = 'none';
+      // Store user preference
+      localStorage.setItem('includeFixedCriteria', addFixedCriteria ? 'true' : 'false');
+      
+      // Show the launch page content now
+      var pageContent = document.getElementById('launchPageContent');
+      if (pageContent) {
+        pageContent.style.display = 'block';
+        console.log('Launch page content is now visible');
+      }
+      
+      // Directly show/hide fixed criteria section
+      var fixedSection = document.getElementById('fixedCriteriaSection');
+      if (fixedSection) {
+        fixedSection.style.display = addFixedCriteria ? 'block' : 'none';
+        console.log('Fixed criteria section display set to:', fixedSection.style.display);
+      } else {
+        console.error('Could not find fixedCriteriaSection element');
+      }
+      
+      // Dispatch custom event to notify launch page
+      console.log('Dispatching fixedCriteriaDecision event...');
+      window.dispatchEvent(new CustomEvent('fixedCriteriaDecision', { detail: { include: addFixedCriteria } }));
+      console.log('Event dispatched');
+    }
+    
+    // Close modal when clicking outside
+    window.onclick = function(event) {
+      if (event.target.id === 'resetModal') {
+        closeResetModal();
+      } else if (event.target.id === 'successModal') {
+        closeSuccessModal();
+      } else if (event.target.id === 'errorModal') {
+        closeErrorModal();
+      }
+      // Fixed criteria modal should not close on outside click
+    }
+  </script>
+
+  <main class="container">
+    {% block content %}{% endblock %}
+  </main>
+
+  <footer class="site-footer">
+    <div class="container">
+      <p>&copy; Analog Project — Built with care. Contact: <a href="https://www.bms.com/">analog@bms.com</a></p>
+      <!-- <small>Simple footer: links, contact, and brief note.</small> -->
+    </div>
+  </footer>
+</body>
+</html>

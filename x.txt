@@ -1,0 +1,257 @@
+WITH SS_AP_852_BASE as																		
+(																		
+ SELECT 																		
+    		der_tab.trad_ptnr_nm AS DATA_SRC_NM, 																
+    		der_tab.prd_brd_nm AS Product_name, 																
+    		der_tab.src_ndc_cd AS ndc_upc,																
+    		 der_tab.src_prd_ds AS Product_formulation,																
+    		TO_DATE (der_tab.rpt_cald_dt_sk, 'yyyymmdd') as INVOICE_DT,																
+    		TO_DATE (weekending, 'yyyymmdd') as weekending_dt,																
+    		TO_DATE (month_445_sk, 'yyyymmdd') as MONTH_SK,																
+    		der_tab.outl_wac_amt AS wac,																
+    		der_tab.totl_sls_mktu_ct AS QTY,																
+    		der_tab.sls_val_amt AS SLS																
+FROM (																		
+      SELECT 																		
+    				a.pset_sk, 														
+    				a.ctry_cd, 														
+    				a.rpt_cald_dt_sk, 														
+    				a.dsrc_sk, 														
+    				a.src_ndc_cd, 														
+    				a.trad_ptnr_nm, 														
+    				a.dc_locn_nm, 														
+    				a.totl_end_inv_mktu_ct, 														
+    				a.totl_sls_mktu_ct, 														
+    				a.outl_wac_amt, 														
+    				a.sls_val_amt, 														
+    				a.actv_flag,														
+    				a.cycl_time_id, 														
+    				a.scen_id, 														
+    				a.inrt_dt, 														
+    				a.inrt_by, 														
+    				a.modf_dt, 														
+    				a.modf_by, 														
+    				a.snp_id, 														
+    				b.prd_brd_nm, 														
+    				b.prd_ds, 														
+    				a.src_prd_ds														
+    	FROM us_rpt_v.v_f_prd_inv_day_sls a, us_rpt_v.v_d_pset b																	
+			WHERE a.pset_sk = b.pset_sk AND 															
+				    (b.pset_sk IN (SELECT DISTINCT a.pset_sk 														
+				                   FROM us_rpt_v.v_d_prd_hiery a 														
+											     lEFT OUTER jOIN us_rpt_v.v_d_pset B 							
+											     ON a.PSET_SK = B.PSET_SK							
+											     WHERE a.mkt_nm::text ~~* '%oncology%'::character varying::text							
+											     )							
+			      )															
+		  ) der_tab																
+left join us_rpt_aat.date_weekending_mapping_20201123_upto_2040 m																		
+on der_tab.rpt_cald_dt_sk = m.day_sk 		  																
+WHERE der_tab.rpt_cald_dt_sk >= 20210101 AND 																		
+      (der_tab.prd_brd_nm::text = 'OPDIVO'::character varying::text OR																		
+      der_tab.prd_brd_nm::text = 'YERVOY'::character varying::text OR																		
+      --der_tab.prd_brd_nm::text = 'EMPLICITI'::character varying::text OR																		
+      der_tab.prd_brd_nm::text = 'OPDUALAG'::character varying::text OR																		
+      --der_tab.prd_brd_nm::text = 'REBLOZYL'::character varying::text OR																		
+      der_tab.prd_brd_nm::text = 'AUGTYRO'::character varying::text OR																		
+      der_tab.prd_brd_nm::text = 'OPDIVO QVANTIG'::character varying::text OR																		
+      der_tab.prd_brd_nm::text = 'KRAZATI'::character varying::text) 																		
+      AND der_tab.trad_ptnr_nm::text <> 'CARDINAL HEALTH'::character varying::text            --trading partner exclusion     																		
+      AND der_tab.trad_ptnr_nm::text <> 'DROGUERIA BETANCES, INC'::character varying::text    --trading partner exclusion																		
+      AND der_tab.trad_ptnr_nm::text <> 'H.D. SMITH WHOLESALE DRUG'::character varying::text  --trading partner exclusion																		
+      AND der_tab.trad_ptnr_nm::text <> 'MORRIS & DICKSON'::character varying::text           --trading partner exclusion																		
+      AND der_tab.trad_ptnr_nm::text <> 'VALUE DRUG'::character varying::text                 --trading partner exclusion																		
+      /*AND NOT ( der_tab.prd_brd_nm::text = 'KRAZATI'::character varying::text AND 																		
+                der_tab.rpt_cald_dt_sk >= 20241001 AND 																		
+                der_tab.trad_ptnr_nm::text in ('BIOLOGICS','ONCOLOGY 360')																		
+                ) 																		
+  	  AND NOT ( der_tab.prd_brd_nm::text = 'AUGTYRO'::character varying::text AND 																	
+  				der_tab.trad_ptnr_nm::text in ('BIOLOGICS','ONCOLOGY 360')														
+  			  ) */															
+  		AND der_tab.trad_ptnr_nm::text not in ('BIOLOGICS','ONCOLOGY 360') --Exclusion of Biologics and ONC360																
+																		
+),																		
+ 																		
+----------------------Grouping sales at product,product formulation and weekending date level---------------------------------------------------------------																		
+																		
+grouped_units_strength_at_formulation AS (																		
+  SELECT																		
+    product_name,																		
+    product_formulation,																		
+    weekending_dt,																		
+    units AS actual_units,																		
+    CASE																		
+        WHEN product_formulation = 'AUGTYRO CAP 160MG (1BTLX14) US' THEN 2240																		
+        WHEN product_formulation = 'AUGTYRO CAP 160MG (1BTLX60) US' THEN 9600																		
+        WHEN product_formulation = 'OPDIVO SINJ 40MG (1VLX4ML) US' THEN 40																		
+        WHEN product_formulation = 'OPDIVO QVANTIG 600MG AND 10000 UNITS (1VLX5ML) US' THEN 600																		
+        WHEN product_formulation = 'YERVOY 200 MG/40 ML, 40 ML VIAL' THEN 200																		
+        WHEN product_formulation = 'AUGTYRO CAP 40MG (1BTLX60) US' THEN 2400																		
+        WHEN product_formulation = 'OPDIVO SINJ 120MG (1VLX12ML) US' THEN 120																		
+        WHEN product_formulation = 'OPDIVO SINJ 240MG (1VLX24ML) US' THEN 240																		
+        WHEN product_formulation = 'AUGTYRO CAP 40 MG (1BTLX120) US' THEN 4800																		
+        WHEN product_formulation = 'OPDIVO SINJ 100MG (1VLX10ML) US' THEN 100																		
+        WHEN product_formulation = 'KRAZATI 200 MG TABLETS BOTTLE OF 180' THEN 36000																		
+        WHEN product_formulation = 'YERVOY 50 MG/10 ML, 10 ML VIAL' THEN 50																		
+        WHEN product_formulation = 'OPDIVO QINJ 600MG AND 10000 UNITS (1 VIAL X 5 ML) US' THEN 600																		
+        WHEN product_formulation = 'OPDUALAG 240MG/80MG (1VLX20ML) US' THEN 320																		
+    END AS strength_mg,																		
+    units * (																		
+      CASE																		
+        WHEN product_formulation = 'AUGTYRO CAP 160MG (1BTLX14) US' THEN 2240																		
+        WHEN product_formulation = 'AUGTYRO CAP 160MG (1BTLX60) US' THEN 9600																		
+        WHEN product_formulation = 'OPDIVO SINJ 40MG (1VLX4ML) US' THEN 40																		
+        WHEN product_formulation = 'OPDIVO QVANTIG 600MG AND 10000 UNITS (1VLX5ML) US' THEN 600																		
+        WHEN product_formulation = 'YERVOY 200 MG/40 ML, 40 ML VIAL' THEN 200																		
+        WHEN product_formulation = 'AUGTYRO CAP 40MG (1BTLX60) US' THEN 2400																		
+        WHEN product_formulation = 'OPDIVO SINJ 120MG (1VLX12ML) US' THEN 120																		
+        WHEN product_formulation = 'OPDIVO SINJ 240MG (1VLX24ML) US' THEN 240																		
+        WHEN product_formulation = 'AUGTYRO CAP 40 MG (1BTLX120) US' THEN 4800																		
+        WHEN product_formulation = 'OPDIVO SINJ 100MG (1VLX10ML) US' THEN 100																		
+        WHEN product_formulation = 'KRAZATI 200 MG TABLETS BOTTLE OF 180' THEN 36000																		
+        WHEN product_formulation = 'YERVOY 50 MG/10 ML, 10 ML VIAL' THEN 50																		
+        WHEN product_formulation = 'OPDIVO QINJ 600MG AND 10000 UNITS (1 VIAL X 5 ML) US' THEN 600																		
+        WHEN product_formulation = 'OPDUALAG 240MG/80MG (1VLX20ML) US' THEN 320																		
+      END																		
+    ) AS actual_strength_mg																		
+  FROM (																		
+    SELECT																		
+      product_name,																		
+      product_formulation,																		
+      weekending_dt,																		
+      SUM(qty) AS units																		
+    FROM SS_AP_852_BASE																		
+    WHERE product_formulation IS NULL																		
+       OR product_formulation NOT IN ('OPDIVO QINJ 600MG AND 10000 UNITS (1 VIAL X 5 ML) US')																		
+    GROUP BY product_name, product_formulation, weekending_dt																		
+  )																		
+),																		
+																		
+--------OPDIVO TOTAL (OPDIVO 240 MG VERSION AND QVANTIG)-------------																		
+																		
+grouped_units_strength_at_formulation_opdivo_total AS (																		
+  SELECT																		
+    'OPDIVO TOTAL' AS product_name,																		
+    CASE WHEN product_formulation = 'OPDIVO QVANTIG 600MG AND 10000 UNITS (1VLX5ML) US' THEN 'OPDIVO SINJ 240MG (1VLX24ML) US' 																		
+    ELSE product_formulation end as product_formulation,																		
+    weekending_dt,																		
+    units AS actual_units,																		
+    CASE																		
+        WHEN product_formulation = 'AUGTYRO CAP 160MG (1BTLX14) US' THEN 2240																		
+        WHEN product_formulation = 'AUGTYRO CAP 160MG (1BTLX60) US' THEN 9600																		
+        WHEN product_formulation = 'OPDIVO SINJ 40MG (1VLX4ML) US' THEN 40																		
+        WHEN product_formulation = 'OPDIVO QVANTIG 600MG AND 10000 UNITS (1VLX5ML) US' THEN 240																		
+        WHEN product_formulation = 'YERVOY 200 MG/40 ML, 40 ML VIAL' THEN 200																		
+        WHEN product_formulation = 'AUGTYRO CAP 40MG (1BTLX60) US' THEN 2400																		
+        WHEN product_formulation = 'OPDIVO SINJ 120MG (1VLX12ML) US' THEN 120																		
+        WHEN product_formulation = 'OPDIVO SINJ 240MG (1VLX24ML) US' THEN 240																		
+        WHEN product_formulation = 'AUGTYRO CAP 40 MG (1BTLX120) US' THEN 4800																		
+        WHEN product_formulation = 'OPDIVO SINJ 100MG (1VLX10ML) US' THEN 100																		
+        WHEN product_formulation = 'KRAZATI 200 MG TABLETS BOTTLE OF 180' THEN 36000																		
+        WHEN product_formulation = 'YERVOY 50 MG/10 ML, 10 ML VIAL' THEN 50																		
+        WHEN product_formulation = 'OPDUALAG 240MG/80MG (1VLX20ML) US' THEN 320																		
+    END AS strength_mg,																		
+    units * (																		
+      CASE																		
+        WHEN product_formulation = 'AUGTYRO CAP 160MG (1BTLX14) US' THEN 2240																		
+        WHEN product_formulation = 'AUGTYRO CAP 160MG (1BTLX60) US' THEN 9600																		
+        WHEN product_formulation = 'OPDIVO SINJ 40MG (1VLX4ML) US' THEN 40																		
+        WHEN product_formulation = 'OPDIVO QVANTIG 600MG AND 10000 UNITS (1VLX5ML) US' THEN 240																		
+        WHEN product_formulation = 'YERVOY 200 MG/40 ML, 40 ML VIAL' THEN 200																		
+        WHEN product_formulation = 'AUGTYRO CAP 40MG (1BTLX60) US' THEN 2400																		
+        WHEN product_formulation = 'OPDIVO SINJ 120MG (1VLX12ML) US' THEN 120																		
+        WHEN product_formulation = 'OPDIVO SINJ 240MG (1VLX24ML) US' THEN 240																		
+        WHEN product_formulation = 'AUGTYRO CAP 40 MG (1BTLX120) US' THEN 4800																		
+        WHEN product_formulation = 'OPDIVO SINJ 100MG (1VLX10ML) US' THEN 100																		
+        WHEN product_formulation = 'KRAZATI 200 MG TABLETS BOTTLE OF 180' THEN 36000																		
+        WHEN product_formulation = 'YERVOY 50 MG/10 ML, 10 ML VIAL' THEN 50																		
+        WHEN product_formulation = 'OPDUALAG 240MG/80MG (1VLX20ML) US' THEN 320																		
+      END																		
+    ) AS actual_strength_mg																		
+  FROM (																		
+    SELECT																		
+      product_name,																		
+      product_formulation,																		
+      weekending_dt,																		
+      SUM(qty) AS units																		
+    FROM SS_AP_852_BASE																		
+    WHERE product_formulation IS NULL																		
+       OR product_formulation NOT IN ('OPDIVO QINJ 600MG AND 10000 UNITS (1 VIAL X 5 ML) US')																		
+    GROUP BY product_name, product_formulation, weekending_dt																		
+  )																		
+  where product_name in ('OPDIVO','OPDIVO QVANTIG')																		
+),																		
+																		
+revised_grouped_units_strength_at_formulation_all_products as (																		
+select * from grouped_units_strength_at_formulation																		
+union																		
+select * from grouped_units_strength_at_formulation_opdivo_total																		
+),																		
+																		
+																		
+																		
+																		
+																		
+--select distinct product_name,product_formulation from grouped_actuals_units_strength order by 1,2																		
+---------------------------------------- for all products opdivo,yervoy,augtyro,qvantig,krazati----------------------------																		
+																		
+Output_actuals as (																		
+select 																		
+  'US' as Region,																		
+  'US' as Country,																		
+  product_name as Product,																		
+  case																		
+    when product_name='OPDIVO' THEN 'Oncology'																		
+    when product_name='OPDIVO TOTAL' THEN 'Oncology'																		
+    when product_name='OPDIVO QVANTIG' THEN 'Oncology'																		
+    when product_name='AUGTYRO' THEN 'NSCLC'																		
+    when product_name='KRAZATI' THEN 'NSCLC_CRC'																		
+    when product_name='YERVOY' THEN 'Oncology'																		
+    when product_name='OPDUALAG' THEN 'Melanoma_Oncology'																		
+    else null																		
+  end as Indication,																		
+  'Demand' as KPI,																		
+  'All' as Dosage,																		
+  case																		
+    when product_name='OPDIVO' THEN 'Opdivo_IV_all'																		
+    when product_name='OPDIVO TOTAL' THEN 'Opdivo_all'																		
+    when product_name='OPDIVO QVANTIG' THEN 'Opdivo_Qvantig_all'																		
+    when product_name='AUGTYRO' THEN 'Augtyro_all'																		
+    when product_name='KRAZATI' THEN 'Krazati_all'																		
+    when product_name='YERVOY' THEN 'Yervoy_all'																		
+    when product_name='OPDUALAG' THEN 'Opdualag_all'																		
+    else null																		
+  end as UID,																		
+  'Actuals' as Period,																		
+  to_char(weekending_dt, 'MM/DD/YYYY') as sls_Date,																		
+  weekending_dt as dummy_dt,																		
+  actual_strength_mg																		
+from revised_grouped_units_strength_at_formulation_all_products																		
+),																		
+																		
+																		
+output_actuals_2 as (																		
+select 																		
+  product,																		
+  indication,																		
+  sls_date,																		
+  uid,																		
+  dummy_dt,																		
+  sum(actual_strength_mg) as actual_strength_mg																		
+from Output_actuals																		
+group by all																		
+)																		
+select 																		
+  case when product='OPDIVO TOTAL' THEN 'OPDIVO'																		
+       when product='OPDIVO' THEN 'OPDIVO_IV'																		
+  ELSE PRODUCT END AS PRODUCT,																		
+  indication,																		
+  'Demand' as kpi,
+  'All' as Dosage,
+  uid,
+  'Actuals' as period,																		
+  sls_date,																		
+  actual_strength_mg																		
+from output_actuals_2																		
+WHERE PRODUCT NOT IN ('OPDIVO')																		
+ 																		

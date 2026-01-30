@@ -1,0 +1,238 @@
+{% extends 'base.html' %}
+{% block title %}Results — Analog{% endblock %}
+{% block content %}
+  <!-- <h2>Results</h2> -->
+<!--  <p>Your completed assessments and calculations will appear here.</p>-->
+  <div id="resultsList" class="results-container">
+    {% if table_columns and table_rows %}
+      <h2>Results: {{ filename }}</h2>
+      <div style="margin:10px 0 16px 0; font-size:0.95rem; color:#333;">
+        {% if fixed_columns and fixed_columns|length > 0 %}
+          <strong>Fixed columns:</strong> {{ fixed_columns | join(', ') }}
+        {% else %}
+          <strong>Fixed columns:</strong> None
+        {% endif %}
+        <br>
+        {% if flag_only_columns and flag_only_columns|length > 0 %}
+          <strong>Flag-derived columns:</strong> {{ flag_only_columns | join(', ') }}
+        {% else %}
+          <strong>Flag-derived columns:</strong> None
+        {% endif %}
+        <br>
+        {% if weighted_rank_column is defined and weighted_rank_column %}
+          <strong>Weighted average rank column:</strong> {{ weighted_rank_column }}
+        {% else %}
+          <strong>Weighted average rank column:</strong> None
+        {% endif %}
+      </div>
+      <div class="table-responsive">
+        <table class="criteria-table">
+          <thead>
+            <tr>
+              {% for c in table_columns %}
+                {% if c.startswith('M') and c[1:].isdigit() %}
+                  <th class="m-col">{{ c }}</th>
+                {% else %}
+                  <th>{{ c }}</th>
+                {% endif %}
+              {% endfor %}
+              {% if not (m_view_indices is defined and m_view_indices|length > 0) %}
+                <th style="width:80px; text-align:center;">Select</th>
+              {% endif %}
+            </tr>
+          </thead>
+          <tbody>
+            {% for row in table_rows %}
+              <tr>
+                {% for c in table_columns %}
+                  {% set cell_val = row.get(c, '') %}
+                  {% if c.startswith('M') and c[1:].isdigit() %}
+                      <td class="m-col" data-label="{{ c }}">
+                        {% if cell_val != '' and cell_val != '-' %}
+                          {{ ('%.5f' % (cell_val|float)) }}
+                        {% else %}
+                          {{ cell_val }}
+                        {% endif %}
+                      </td>
+                    {% else %}
+                      <td data-label="{{ c }}">{{ cell_val }}</td>
+                    {% endif %}
+                  {% endfor %}
+                  {% if not (m_view_indices is defined and m_view_indices|length > 0) %}
+                    <td style="text-align:center;"><input type="checkbox" name="row-select" class="row-select" data-row-index="{{ loop.index0 }}" value="{{ loop.index0 }}"></td>
+                  {% endif %}
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      <div style="margin-top:8px; font-size:0.95rem; color:#333;">
+        {% if not (m_view_indices is defined and m_view_indices|length > 0) %}
+        <form id="mViewForm" method="post" action="/result/m-view" style="display:inline;">
+          <input type="hidden" name="filename" value="{{ filename }}">
+          <input type="hidden" name="indices" id="mViewIndices" value="{{ m_view_indices|default('') }}">
+          <button id="doneBtn" type="button" class="btn" style="margin-right:8px;">Done</button>
+        </form>
+        <button id="downloadMBtn" class="btn" style="margin-right:8px;">Download</button>
+        <span id="selectedCount">Selected: 0</span>
+        {% else %}
+        <!-- m-view: no selection UI, only download full view -->
+        <input type="hidden" name="filename" value="{{ filename }}">
+        <input type="hidden" name="indices" id="mViewIndices" value="{{ m_view_indices|default('') }}">
+        <button id="downloadMBtn" class="btn" style="margin-right:8px;">Download</button>
+        {% endif %}
+      </div>
+
+      <!-- Custom alert modal -->
+      <div id="customAlert" style="display:none;">
+        <div class="custom-alert-backdrop"></div>
+        <div class="custom-alert-box">
+          <div id="customAlertMessage" style="white-space:pre-wrap; color:#222;"></div>
+          <div style="text-align:right; margin-top:12px;"><button id="customAlertClose" class="btn">OK</button></div>
+        </div>
+      </div>
+
+      <style>
+        .custom-alert-backdrop{position:fixed;left:0;top:0;right:0;bottom:0;background:rgba(0,0,0,0.4);z-index:9998}
+        .custom-alert-box{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);background:#fff;padding:18px;border-radius:8px;box-shadow:0 6px 18px rgba(0,0,0,0.2);max-width:92%;width:480px;z-index:9999}
+        @media (max-width:520px){ .custom-alert-box{width:92%} }
+      </style>
+      <style>
+        /* M-column sizing: prevent wrapping, give reasonable min-width and right-align numeric values */
+        .m-col{ white-space:nowrap; min-width:120px; max-width:320px; padding:6px 8px; text-align:right; }
+        .m-col + .m-col { /* ensure adjacent m-col spacing */ }
+        .table-responsive { overflow-x:auto; }
+      </style>
+      
+      <script>
+        // Handle multi-selection checkboxes and update selected count
+        (function(){
+          function updateSelectedCount(){
+            const selected = document.querySelectorAll('input[name="row-select"]:checked').length;
+            const el = document.getElementById('selectedCount');
+            const count = selected || 0;
+            if(el) el.textContent = 'Selected: ' + count;
+          }
+
+          document.addEventListener('change', function(e){
+            if(e.target && e.target.classList && e.target.classList.contains('row-select')){
+              updateSelectedCount();
+            }
+          });
+
+          // Initialize count on load
+          document.addEventListener('DOMContentLoaded', function(){ updateSelectedCount(); });
+
+          // Download M-columns for selected rows
+          const downloadBtn = document.getElementById('downloadMBtn');
+          const doneBtn = document.getElementById('doneBtn');
+          const mViewForm = document.getElementById('mViewForm');
+          const mViewIndicesInput = document.getElementById('mViewIndices');
+          if(downloadBtn){
+                downloadBtn.addEventListener('click', async function(){
+              const payloadBase = { filename: '{{ filename }}' };
+
+              try{
+                const viewIndicesRaw = (document.getElementById('mViewIndices')||{}).value || '';
+                const endpoint = '/result/export-view';
+                let bodyPayload = {};
+
+                // collect visible header names (exclude the Select column)
+                const headerEls = Array.from(document.querySelectorAll('.criteria-table thead th')) || [];
+                const visible_headers = headerEls.map(h=>h.textContent.trim()).filter(t=>t && t.toLowerCase() !== 'select');
+
+                if(viewIndicesRaw && viewIndicesRaw.trim()){
+                  // m-view mode: export the full combined view using the dedicated endpoint
+                  const arr = viewIndicesRaw.split(/[,\s;]+/).map(s=>parseInt(s)).filter(n=>!isNaN(n));
+                  bodyPayload = { filename: payloadBase.filename, indices: arr, visible_columns: visible_headers };
+                } else {
+                  // selection mode: export only the rows currently visible/selected
+                  const allInputs = Array.from(document.querySelectorAll('input[name="row-select"]'));
+                  let indices = allInputs.filter(cb=>cb.checked).map(cb => parseInt(cb.getAttribute('data-row-index'))).filter(i => !isNaN(i));
+                  // if no checkbox inputs are present (edge case), derive count from table rows and export all visible rows
+                  if(indices.length === 0){
+                    const rowCount = document.querySelectorAll('.criteria-table tbody tr').length || 0;
+                    indices = Array.from({length: rowCount}, (_,i)=>i);
+                  }
+                  bodyPayload = { filename: payloadBase.filename, indices: indices, visible_columns: visible_headers };
+                }
+
+                const resp = await fetch(endpoint, {
+                  method: 'POST',
+                  headers: { 'Content-Type': 'application/json' },
+                  body: JSON.stringify(bodyPayload)
+                });
+
+                if(!resp.ok){
+                  const err = await resp.json().catch(()=>({error:'unknown'}));
+                  const msg = 'Export failed: ' + (err.error || JSON.stringify(err));
+                  if(window.showErrorModal){ window.showErrorModal(msg); }
+                  else { showCustomAlert(msg); }
+                  return;
+                }
+
+                const blob = await resp.blob();
+                // Determine filename from content-disposition if present
+                let downloadName = 'selected_m_columns.xlsx';
+                const cd = resp.headers.get('content-disposition');
+                if(cd){
+                  const m = cd.match(/filename\*=UTF-8''(.+)$|filename="?([^";]+)"?/);
+                  if(m){
+                    downloadName = decodeURIComponent(m[1] || m[2]);
+                  }
+                }
+
+                const url = window.URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = downloadName;
+                document.body.appendChild(a);
+                a.click();
+                a.remove();
+                window.URL.revokeObjectURL(url);
+              }catch(e){
+                console.error('Export error', e);
+                const msg = 'Export failed: ' + (e && e.message ? e.message : String(e));
+                if(window.showErrorModal){ window.showErrorModal(msg); }
+                else { showCustomAlert(msg); }
+              }
+            });
+          }
+
+          // Done button: submit selected indices to /result/m-view to render M-columns view
+          if(doneBtn && mViewForm && mViewIndicesInput){
+            doneBtn.addEventListener('click', function(){
+              const checked = Array.from(document.querySelectorAll('input[name="row-select"]:checked'));
+              if(checked.length === 0){
+                showCustomAlert('Please select at least one row');
+                return;
+              }
+              const indices = checked.map(cb => parseInt(cb.getAttribute('data-row-index')) ).filter(i => !isNaN(i));
+              mViewIndicesInput.value = indices.join(',');
+              mViewForm.submit();
+            });
+          }
+
+          // Custom alert helper
+          function showCustomAlert(msg){
+            try{
+              const modal = document.getElementById('customAlert');
+              const msgEl = document.getElementById('customAlertMessage');
+              if(modal && msgEl){
+                msgEl.textContent = msg;
+                modal.style.display = 'block';
+              }else{
+                alert(msg);
+              }
+            }catch(e){ console.error('showCustomAlert error', e); alert(msg); }
+          }
+
+          const customClose = document.getElementById('customAlertClose');
+          if(customClose){ customClose.addEventListener('click', function(){ document.getElementById('customAlert').style.display='none'; }); }
+        })();
+      </script>
+    {% else %}
+      <p class="empty-state">No results yet. Complete a LOE or Launch assessment to see results.</p>
+    {% endif %}
+  </div>
+{% endblock %}

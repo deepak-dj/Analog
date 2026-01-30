@@ -1,0 +1,16 @@
+{% extends 'base.html' %}
+{% block title %}Home — Analog{% endblock %}
+{% block content %}
+  <h2>Welcome to the Analog UI</h2>
+  <p>This is a simple frontend to navigate LOE and Launch criteria pages.</p>
+  <div class="cards">
+    <a class="card" href="/analog/loe">
+      <h3>LOE</h3>
+      <p>View Level of Effort criteria.</p>
+    </a>
+    <a class="card" href="/analog/launch">
+      <h3>Launch</h3>
+      <p>View Launch readiness criteria.</p>
+    </a>
+  </div>
+{% endblock %}

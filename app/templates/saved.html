@@ -1,0 +1,42 @@
+{% extends 'base.html' %}
+{% block title %}Saved — Analog{% endblock %}
+{% block content %}
+  <h2>Saved Items</h2>
+<!--  <h3>Saved Exports</h3>-->
+  {% if saved_files and saved_files|length > 0 %}
+  <div id="savedList" class="saved-container">
+    <div class="table-responsive">
+      <table class="criteria-table" style="width:100%;">
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th style="width:120px;">Size (KB)</th>
+          <th style="width:180px;">Modified</th>
+          <th style="width:120px;">Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for f in saved_files %}
+        <tr>
+          <td>{{ f.name }}</td>
+          <td>{{ f.size_kb }}</td>
+          <td>{{ f.mtime }}</td>
+          <td>
+            <a href="{{ url_for('show_saved_file', filename=f.name) }}">Show</a>
+            |
+            <form method="POST" action="{{ url_for('delete_saved_file', filename=f.name) }}" style="display:inline;" onsubmit="event.preventDefault(); showDeleteModal(this);">
+              <button type="submit" class="delete-btn" style="color:#c00; background:none; border:none; cursor:pointer; padding:0;">Delete</button>
+            </form>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+      </table>
+    </div>
+  </div>
+  {% else %}
+  <div id="savedList" class="saved-container">
+    <p class="empty-state">No saved items yet. Complete a Launch assessment to save results.</p>
+  </div>
+  {% endif %}
+{% endblock %}

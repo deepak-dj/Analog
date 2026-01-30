@@ -1,0 +1,1644 @@
+{% extends 'base.html' %}
+{% block title %}Launch Criteria — Analog{% endblock %}
+{% block content %}
+  
+  <div id="launchPageContent" style="display:none;">
+    <div class="page-header">
+      <h2>Launch Criteria</h2>
+      <p>Select criteria and assign weightage for launch analog assessment.</p>
+    </div>
+    
+    <form id="launchForm" class="criteria-form">
+    <div id="fixedCriteriaSection">
+      <div class="fixed-criteria-header">
+        <h3>Fixed Criteria (Required)</h3>
+        <label class="select-all-fixed-label">
+          <input type="checkbox" id="selectAllFixedCriteria">
+          <span>Select All Criteria</span>
+        </label>
+      </div>
+      <p class="instructions">These criteria are mandatory for analog assessment. Select multiple values if needed.</p>
+      
+      <div id="fixedCriteriaContainer" class="section-box">
+      <div class="criteria-item fixed-criteria-item" data-criterion="therapy_area">
+        <label class="criteria-label">
+          <input type="checkbox" name="criteria_therapy_area" value="true" class="fixed-criteria-checkbox">
+          Therapy area
+        </label>
+        <div class="multi-select-wrapper">
+          <div class="multi-select-display" data-target="fixed_therapy_area">
+            <span class="multi-select-placeholder">Select values...</span>
+            <span class="multi-select-arrow">▼</span>
+          </div>
+          <div class="multi-select-dropdown" id="dropdown_fixed_therapy_area" style="display:none;">
+            <div class="multi-select-search">
+              <input type="text" class="multi-select-search-input" placeholder="Search...">
+            </div>
+            <div class="multi-select-all">
+              <label class="multi-select-option select-all-option">
+                <input type="checkbox" class="select-all-checkbox" data-target="fixed_therapy_area">
+                <span><strong>Select All</strong></span>
+              </label>
+            </div>
+            <div class="multi-select-options">
+              <label class="multi-select-option">
+                <input type="checkbox" value="loading" disabled>
+                <span>Loading...</span>
+              </label>
+            </div>
+          </div>
+          <input type="hidden" name="value_therapy_area" class="multi-select-value">
+        </div>
+      </div>
+      
+      <div class="criteria-item fixed-criteria-item" data-criterion="indication">
+        <label class="criteria-label">
+          <input type="checkbox" name="criteria_indication" value="true" class="fixed-criteria-checkbox">
+          Indication
+        </label>
+        <div class="multi-select-wrapper">
+          <div class="multi-select-display" data-target="fixed_indication">
+            <span class="multi-select-placeholder">Select values...</span>
+            <span class="multi-select-arrow">▼</span>
+          </div>
+          <div class="multi-select-dropdown" id="dropdown_fixed_indication" style="display:none;">
+            <div class="multi-select-search">
+              <input type="text" class="multi-select-search-input" placeholder="Search...">
+            </div>
+            <div class="multi-select-all">
+              <label class="multi-select-option select-all-option">
+                <input type="checkbox" class="select-all-checkbox" data-target="fixed_indication">
+                <span><strong>Select All</strong></span>
+              </label>
+            </div>
+            <div class="multi-select-options">
+              <label class="multi-select-option">
+                <input type="checkbox" value="loading" disabled>
+                <span>Loading...</span>
+              </label>
+            </div>
+          </div>
+          <input type="hidden" name="value_indication" class="multi-select-value">
+        </div>
+      </div>
+      
+      <div class="criteria-item fixed-criteria-item" data-criterion="route_of_administration">
+        <label class="criteria-label">
+          <input type="checkbox" name="criteria_route_of_administration" value="true" class="fixed-criteria-checkbox">
+          Route of Administration
+        </label>
+        <div class="multi-select-wrapper">
+          <div class="multi-select-display" data-target="fixed_route_of_administration">
+            <span class="multi-select-placeholder">Select values...</span>
+            <span class="multi-select-arrow">▼</span>
+          </div>
+          <div class="multi-select-dropdown" id="dropdown_fixed_route_of_administration" style="display:none;">
+            <div class="multi-select-search">
+              <input type="text" class="multi-select-search-input" placeholder="Search...">
+            </div>
+            <div class="multi-select-all">
+              <label class="multi-select-option select-all-option">
+                <input type="checkbox" class="select-all-checkbox" data-target="fixed_route_of_administration">
+                <span><strong>Select All</strong></span>
+              </label>
+            </div>
+            <div class="multi-select-options">
+              <label class="multi-select-option">
+                <input type="checkbox" value="loading" disabled>
+                <span>Loading...</span>
+              </label>
+            </div>
+          </div>
+          <input type="hidden" name="value_route_of_administration" class="multi-select-value">
+        </div>
+      </div>
+    </div>
+    <div class="fixed-criteria-actions">
+      <button type="button" id="applyFixedCriteria" class="btn btn-apply">Apply</button>
+    </div>
+    </div>
+    
+    <div id="criteriaSelectionSection" class="section-box" style="display:none;">
+    <h3 style="margin-top: 30px;">Criteria Selection & Weightage</h3>
+    <p class="instructions">Select the criteria you want to include and assign weightage (0-100) to each selected criterion.</p>
+    
+    <div class="search-container">
+      <input type="text" id="criteriaSearch" placeholder="Search criteria..." class="search-input">
+      <span class="search-count" id="searchCount"></span>
+    </div>
+    
+    <div id="criteriaContainer">
+    <div id="criteriaLoadingMsg" style="display:none; padding:20px; text-align:center; color:#666;">
+      <p>Loading filtered criteria...</p>
+    </div>
+    {% for criterion in criteria %}
+    <div class="criteria-item" data-criterion="{{ criterion.name }}" data-input-type="{{ criterion.input_type }}">
+      <label class="criteria-label">
+        <input type="checkbox" name="criteria_{{ criterion.name }}" value="true">
+        {{ criterion.display_name }}
+      </label>
+      
+      {% if criterion.is_numerical or criterion.is_date %}
+      <!-- Numerical/Date input with comparison toggle -->
+      <div class="numerical-input-wrapper">
+        <select name="comparison_{{ criterion.name }}" class="comparison-toggle">
+          <option value=">">&gt;</option>
+          <option value="<">&lt;</option>
+          <option value=">=">≥</option>
+          <option value="<=">≤</option>
+          <option value="=">=</option>
+        </select>
+        <input type="{% if criterion.is_date %}date{% else %}number{% endif %}" 
+               name="value_{{ criterion.name }}" 
+               placeholder="Enter value" 
+               class="numerical-input"
+               {% if criterion.is_numerical %}step="0.01"{% endif %}>
+        {% if 'sales' in criterion.name or 'sales' in criterion.display_name.lower() %}
+        <input type="number" name="threshold_{{ criterion.name }}" placeholder="Threshold (%)" min="0" max="100" step="0.1" class="threshold-input">
+        {% endif %}
+      </div>
+      {% else %}
+      <!-- Standard multi-select dropdown for categorical data -->
+      <div class="multi-select-wrapper">
+        <div class="multi-select-display" data-target="{{ criterion.name }}">
+          <span class="multi-select-placeholder">Select values...</span>
+          <span class="multi-select-arrow">▼</span>
+        </div>
+        <div class="multi-select-dropdown" id="dropdown_{{ criterion.name }}" style="display:none;">
+          <div class="multi-select-search">
+            <input type="text" class="multi-select-search-input" placeholder="Search...">
+          </div>
+          <div class="multi-select-all">
+            <label class="multi-select-option select-all-option">
+              <input type="checkbox" class="select-all-checkbox" data-target="{{ criterion.name }}">
+              <span><strong>Select All</strong></span>
+            </label>
+          </div>
+          <div class="multi-select-options">
+            <label class="multi-select-option">
+              <input type="checkbox" value="loading" disabled>
+              <span>Loading...</span>
+            </label>
+          </div>
+        </div>
+        <input type="hidden" name="value_{{ criterion.name }}" class="multi-select-value">
+      </div>
+      {% endif %}
+      
+      <input type="number" name="weightage_{{ criterion.name }}" placeholder="Weightage" min="0" max="100" step="0.1" class="weightage-input">
+    </div>
+    {% endfor %}
+    </div>
+    
+    <div style="margin-top: 30px;">
+      <button type="submit" class="btn">Find Analogs</button>
+      <button type="button" id="resetCriteria" class="btn btn-secondary">Cancel</button>
+    </div>
+    </div>
+  </form>
+  
+  <div id="launchResult" class="result-box" style="display:none;">
+    <h3>Analog Results</h3>
+    <div id="resultContent"></div>
+  </div>
+  
+  <script>
+    console.log('Launch page script initializing...');
+    
+    // Set up event listener for future use (if modal is re-enabled)
+    window.addEventListener('fixedCriteriaDecision', function(event) {
+      const includeFixed = event.detail.include;
+      const fixedSection = document.getElementById('fixedCriteriaSection');
+      const criteriaSelectionSection = document.getElementById('criteriaSelectionSection');
+      
+      console.log('===== EVENT RECEIVED IN LAUNCH.HTML =====');
+      console.log('Fixed criteria decision:', includeFixed);
+      
+      // Show/hide fixed criteria section based on choice
+      if (fixedSection) {
+        fixedSection.style.display = includeFixed ? 'block' : 'none';
+      }
+      
+      // If user clicked "No", show the Criteria Selection section immediately
+      if (!includeFixed && criteriaSelectionSection) {
+        criteriaSelectionSection.style.display = 'block';
+        console.log('User chose No - showing Criteria Selection section immediately');
+      }
+      
+      // Initialize multi-select handlers (data will be loaded lazily)
+      initMultiSelectHandlers();
+      if (includeFixed) {
+        initSelectAllFixedCriteria();
+      }
+    });
+    
+    // Select All Fixed Criteria handler
+    function initSelectAllFixedCriteria() {
+        const selectAllFixedCriteria = document.getElementById('selectAllFixedCriteria');
+        console.log('Initializing Select All Fixed Criteria, element:', selectAllFixedCriteria);
+        
+        if (selectAllFixedCriteria) {
+          // Remove old listener by cloning
+          const newSelectAll = selectAllFixedCriteria.cloneNode(true);
+          selectAllFixedCriteria.parentNode.replaceChild(newSelectAll, selectAllFixedCriteria);
+          
+          newSelectAll.addEventListener('change', function() {
+            console.log('Select All Fixed Criteria clicked, checked:', this.checked);
+            const fixedCheckboxes = document.querySelectorAll('.fixed-criteria-checkbox');
+            console.log('Found fixed checkboxes:', fixedCheckboxes.length);
+            fixedCheckboxes.forEach(cb => {
+              cb.checked = this.checked;
+              console.log('Set checkbox', cb.name, 'to', this.checked);
+              
+              // If unchecking, also clear the dropdown selections
+              if (!this.checked) {
+                const criterionItem = cb.closest('.criteria-item');
+                const criterionName = criterionItem ? criterionItem.getAttribute('data-criterion') : null;
+                
+                if (criterionName) {
+                  console.log('Clearing dropdown for criterion:', criterionName);
+                  
+                  // Clear all option checkboxes in the dropdown
+                  const dropdownId = `dropdown_fixed_${criterionName}`;
+                  const dropdown = document.getElementById(dropdownId);
+                  
+                  if (dropdown) {
+                    const optionCheckboxes = dropdown.querySelectorAll('.multi-select-option input[type="checkbox"]');
+                    console.log(`Found ${optionCheckboxes.length} option checkboxes for ${criterionName}`);
+                    
+                    optionCheckboxes.forEach(optionCb => {
+                      optionCb.checked = false;
+                    });
+                    
+                    // Remove highlight from selected options
+                    dropdown.querySelectorAll('.multi-select-option').forEach(opt => {
+                      opt.classList.remove('multi-select-selected');
+                    });
+                    
+                    // Clear the Select All checkbox for this dropdown
+                    const selectAllCb = dropdown.querySelector('.select-all-checkbox');
+                    if (selectAllCb) {
+                      selectAllCb.checked = false;
+                    }
+                    
+                    // Clear the hidden input
+                    const hiddenInput = document.querySelector(`input[name="value_${criterionName}"]`);
+                    if (hiddenInput) {
+                      hiddenInput.value = '';
+                      console.log(`Cleared hidden input for ${criterionName}`);
+                    }
+                    
+                    // Reset the dropdown placeholder tags and color
+                    const placeholder = dropdown.querySelector('.multi-select-placeholder');
+                    if (placeholder) {
+                      placeholder.innerHTML = 'Select values...';
+                      placeholder.style.color = '#999';
+                      console.log(`Reset placeholder for ${criterionName}`);
+                    }
+                  }
+                  
+                  // Clear the wrapper display
+                  const wrapper = criterionItem.querySelector('.multi-select-wrapper');
+                  if (wrapper) {
+                    const wrapperPlaceholder = wrapper.querySelector('.multi-select-placeholder');
+                    if (wrapperPlaceholder) {
+                      wrapperPlaceholder.textContent = 'Select values...';
+                      wrapperPlaceholder.style.color = '#999';
+                    }
+                    
+                    // Remove highlight from all options
+                    const allOptions = wrapper.querySelectorAll('.multi-select-option');
+                    allOptions.forEach(opt => {
+                      opt.classList.remove('multi-select-selected');
+                    });
+                    
+                    // Force clear the display
+                    const display = wrapper.querySelector('.multi-select-display');
+                    if (display) {
+                      display.classList.remove('has-selection');
+                    }
+                  }
+                }
+              }
+            });
+          });
+          
+          // Update Select All state when individual fixed criteria change
+          // Note: Don't clone the checkboxes here, as initFixedCriteriaCheckboxHandlers() will attach the main handlers
+          document.querySelectorAll('.fixed-criteria-checkbox').forEach(cb => {
+            cb.addEventListener('change', function() {
+              const allFixedCheckboxes = document.querySelectorAll('.fixed-criteria-checkbox');
+              const checkedCount = Array.from(allFixedCheckboxes).filter(checkbox => checkbox.checked).length;
+              
+              newSelectAll.checked = checkedCount === allFixedCheckboxes.length;
+              newSelectAll.indeterminate = checkedCount > 0 && checkedCount < allFixedCheckboxes.length;
+            });
+          });
+        }
+      }
+
+    // Handle Done button click to filter data
+    const applyButton = document.getElementById('applyFixedCriteria');
+    if (applyButton) {
+      applyButton.addEventListener('click', async function() {
+        console.log('=== Apply button clicked ===');
+        const selectedCriteria = {};
+        
+        // Get all checked fixed criteria and their selected values
+        const checkedCriteriaNames = [];
+        const missingSelections = [];
+        
+        document.querySelectorAll('.fixed-criteria-checkbox:checked').forEach(cb => {
+          // Get criterion name from parent's data-criterion attribute
+          const criterionItem = cb.closest('.criteria-item');
+          const criterionName = criterionItem ? criterionItem.getAttribute('data-criterion') : null;
+          
+          console.log('=== Validating criterion:', criterionName);
+          
+          if (criterionName) {
+            checkedCriteriaNames.push(criterionName);
+            const hiddenInput = document.querySelector(`input[name="value_${criterionName}"]`);
+            const inputValue = hiddenInput?.value || '';
+            console.log('  Hidden input value:', `"${inputValue}"`, 'Length:', inputValue.length);
+            
+            // Check for empty value, "[]", or whitespace-only
+            if (inputValue && inputValue.trim() !== '' && inputValue.trim() !== '[]') {
+              const values = inputValue.split(',').filter(v => v.trim() !== '');
+              console.log('  Parsed values:', values, 'Length:', values.length);
+              
+              if (values.length > 0) {
+                selectedCriteria[criterionName] = values;
+                console.log('  ✓ Valid - Added to selectedCriteria');
+              } else {
+                // Empty array after filtering (e.g., just commas or whitespace)
+                const displayName = criterionName.replace(/_/g, ' ').replace(/\b\w/g, l => l.toUpperCase());
+                missingSelections.push(displayName);
+                console.log('  ✗ Empty array detected - Added to missingSelections');
+              }
+            } else {
+              // Checkbox is checked but no values selected from dropdown (empty string or "[]")
+              const displayName = criterionName.replace(/_/g, ' ').replace(/\b\w/g, l => l.toUpperCase());
+              missingSelections.push(displayName);
+              console.log('  ✗ No value or [] - Added to missingSelections');
+            }
+          }
+        });
+
+        console.log('Final selectedCriteria:', selectedCriteria);
+        console.log('Missing selections:', missingSelections);
+
+        // Check if any checkboxes are checked but have no dropdown selections
+        if (missingSelections.length > 0) {
+          console.log('Showing error for missing selections:', missingSelections);
+          showErrorModal(`Please select values from the dropdown for: ${missingSelections.join(', ')}`);
+          return;
+        }
+
+        if (Object.keys(selectedCriteria).length === 0) {
+          showErrorModal('Please check at least one fixed criterion checkbox and select values from its dropdown.');
+          return;
+        }
+
+        console.log('Selected criteria:', selectedCriteria);
+
+        // Show loader only after validation passes
+        showLoader('Filtering data based on fixed criteria...');
+
+        // Show loading state
+        const criteriaContainer = document.getElementById('criteriaContainer');
+        const loadingMsg = document.getElementById('criteriaLoadingMsg');
+        const criteriaItems = criteriaContainer.querySelectorAll('.criteria-item');
+        
+        criteriaItems.forEach(item => item.style.display = 'none');
+        loadingMsg.style.display = 'block';
+
+        try {
+          // Call backend to filter data
+          const response = await fetch('/api/filter-by-fixed-criteria', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ fixed_criteria: selectedCriteria })
+          });
+
+          if (!response.ok) {
+            const errorData = await response.json().catch(() => ({ error: 'Unknown error' }));
+            throw new Error(errorData.error || `Server error: ${response.status}`);
+          }
+
+          const data = await response.json();
+          
+          // Hide loading
+          loadingMsg.style.display = 'none';
+          
+          // Check if any records matched the filter
+          const filteredCount = data.filtered_count || 0;
+          const totalCount = data.total_count || 0;
+          
+          // Display filter info message
+          const filterInfo = document.createElement('div');
+          filterInfo.className = 'filter-info';
+          filterInfo.innerHTML = `<p style="color:#0b5cff; font-weight:500; margin:0;">✓ Showing criteria with filtered values based on ${filteredCount} matching records (from ${totalCount} total)</p>`;
+          
+          const existingInfo = criteriaContainer.querySelector('.filter-info');
+          if (existingInfo) existingInfo.remove();
+          
+          criteriaContainer.insertBefore(filterInfo, criteriaContainer.firstChild);
+          
+          // If no records matched, hide all criteria items and show message only
+          if (filteredCount === 0) {
+            criteriaItems.forEach(item => item.style.display = 'none');
+            console.log('No matching records found - hiding all criteria');
+            
+            // Disable the Apply button after filtering
+            applyButton.disabled = true;
+            applyButton.textContent = 'Applied';
+            applyButton.style.opacity = '0.6';
+            applyButton.style.cursor = 'not-allowed';
+            
+            // Enable editing: Watch for changes in fixed criteria to re-enable Apply button
+            enableFixedCriteriaEditing();
+            return; // Exit early, don't update dropdowns
+          }
+          
+          // Update all multi-select dropdowns with filtered values
+          // ONLY update dropdowns in the Criteria Selection & Weightage section (not fixed criteria)
+          const criteriaValues = data.criteria_values || {};
+          
+          // Get only the criteria items from the Criteria Selection & Weightage section
+          const regularCriteriaItems = criteriaContainer.querySelectorAll('.criteria-item:not(.fixed-criteria-item)');
+          
+          regularCriteriaItems.forEach(item => {
+            const criterionName = item.getAttribute('data-criterion');
+            const multiSelectDropdown = document.getElementById(`dropdown_${criterionName}`);
+            
+            if (multiSelectDropdown && criteriaValues[criterionName]) {
+              const filteredValues = criteriaValues[criterionName];
+              
+              // Check if this criterion was used as a fixed criterion
+              const fixedSelections = selectedCriteria[criterionName] || [];
+              const isFixedCriterion = fixedSelections.length > 0;
+              
+              // If this is a fixed criterion, also check and disable the main criteria checkbox
+              if (isFixedCriterion) {
+                const criteriaCheckbox = item.querySelector(`input[name="criteria_${criterionName}"]`);
+                if (criteriaCheckbox) {
+                  criteriaCheckbox.checked = true;
+                  criteriaCheckbox.disabled = true;
+                  console.log(`Pre-checked and disabled criteria checkbox for ${criterionName}`);
+                }
+                
+                // Disable the dropdown display (make it non-clickable)
+                const display = item.querySelector('.multi-select-display[data-target="' + criterionName + '"]');
+                if (display) {
+                  display.style.pointerEvents = 'none';
+                  display.style.cursor = 'not-allowed';
+                  display.style.opacity = '0.7';
+                  display.style.backgroundColor = '#f0f0f0';
+                }
+              }
+              
+              // Get the options container
+              const optionsContainer = multiSelectDropdown.querySelector('.multi-select-options');
+              
+              // Clear existing options
+              optionsContainer.innerHTML = '';
+              
+              // If this is a fixed criterion, only show the selected values
+              // Otherwise, show all filtered values
+              const valuesToShow = isFixedCriterion ? fixedSelections : filteredValues;
+              
+              // Add options with event handlers
+              valuesToShow.forEach(value => {
+                const label = document.createElement('label');
+                label.className = 'multi-select-option';
+                
+                const checkbox = document.createElement('input');
+                checkbox.type = 'checkbox';
+                checkbox.value = value;
+                
+                // Pre-check if this was a fixed criterion selection
+                if (isFixedCriterion) {
+                  checkbox.checked = true;
+                  // Disable checkbox for fixed criteria so user can't uncheck
+                  checkbox.disabled = true;
+                }
+                
+                // Attach change event handler immediately
+                checkbox.addEventListener('change', function() {
+                  console.log('>>> Filtered checkbox changed:', this.value, 'Checked:', this.checked);
+                  updateMultiSelectDisplay(this);
+                });
+                
+                const span = document.createElement('span');
+                span.textContent = value;
+                
+                label.appendChild(checkbox);
+                label.appendChild(span);
+                optionsContainer.appendChild(label);
+              });
+              
+              // Update the display to show pre-selected values for fixed criteria
+              if (isFixedCriterion && valuesToShow.length > 0) {
+                // Update the display text
+                const display = item.querySelector('.multi-select-display[data-target="' + criterionName + '"]');
+                const placeholder = display ? display.querySelector('.multi-select-placeholder') : null;
+                const hiddenInput = item.querySelector('.multi-select-value');
+                
+                if (placeholder && hiddenInput) {
+                  placeholder.textContent = valuesToShow.join(', ');
+                  placeholder.style.color = '#222';
+                  hiddenInput.value = valuesToShow.join(',');
+                  console.log(`Updated display for ${criterionName}: ${valuesToShow.join(', ')}`);
+                }
+                
+                // Disable and mark weightage input as "Fixed"
+                const weightageInput = item.querySelector(`input[name="weightage_${criterionName}"]`);
+                if (weightageInput) {
+                  weightageInput.value = 'Fixed';
+                  weightageInput.disabled = true;
+                  weightageInput.style.backgroundColor = '#f0f0f0';
+                  weightageInput.style.cursor = 'not-allowed';
+                  weightageInput.style.fontWeight = '600';
+                  weightageInput.style.color = '#0b5cff';
+                  weightageInput.dataset.isFixed = 'true';
+                  console.log(`Set weightage to Fixed for ${criterionName}`);
+                }
+              }
+              
+              console.log(`Updated ${criterionName} - Fixed: ${isFixedCriterion}, Values: ${valuesToShow.length}`);
+            }
+            
+            // Show the item
+            item.style.display = 'grid';
+          });
+          
+          // Disable the Apply button after filtering
+          applyButton.disabled = true;
+          applyButton.textContent = 'Applied';
+          applyButton.style.opacity = '0.6';
+          applyButton.style.cursor = 'not-allowed';
+          
+          // Show the Criteria Selection & Weightage section
+          const criteriaSelectionSection = document.getElementById('criteriaSelectionSection');
+          if (criteriaSelectionSection) {
+            criteriaSelectionSection.style.display = 'block';
+          }
+          
+          // Enable editing: Watch for changes in fixed criteria to re-enable Apply button
+          enableFixedCriteriaEditing();
+          
+          hideLoader();
+        } catch (error) {
+          console.error('Filter error:', error);
+          loadingMsg.style.display = 'none';
+          criteriaItems.forEach(item => item.style.display = 'grid');
+          hideLoader();
+          showErrorModal('Error filtering data: ' + error.message);
+        }
+      });
+    }
+
+    // Function to enable editing of fixed criteria after Apply
+    function enableFixedCriteriaEditing() {
+      const applyButton = document.getElementById('applyFixedCriteria');
+      
+      // Watch for changes in fixed criteria checkboxes
+      document.querySelectorAll('.fixed-criteria-checkbox').forEach(cb => {
+        cb.addEventListener('change', function() {
+          if (applyButton.disabled) {
+            applyButton.disabled = false;
+            applyButton.textContent = 'Apply';
+            applyButton.style.opacity = '1';
+            applyButton.style.cursor = 'pointer';
+          }
+        });
+      });
+      
+      // Watch for changes in multi-select values
+      document.querySelectorAll('.multi-select-option input[type="checkbox"]').forEach(checkbox => {
+        checkbox.addEventListener('change', function() {
+          if (applyButton.disabled) {
+            applyButton.disabled = false;
+            applyButton.textContent = 'Apply';
+            applyButton.style.opacity = '1';
+            applyButton.style.cursor = 'pointer';
+          }
+        });
+      });
+    }
+    
+    // Multi-select dropdown functionality
+    function initMultiSelect() {
+        // Toggle dropdown on click
+        document.querySelectorAll('.multi-select-display').forEach(display => {
+          display.addEventListener('click', async function(e) {
+          e.stopPropagation();
+          const target = this.getAttribute('data-target');
+          
+          // Determine if this is a fixed criteria dropdown
+          const isFixed = target.startsWith('fixed_');
+          const criterion = isFixed ? target.replace('fixed_', '') : target;
+          const dropdownId = isFixed ? `dropdown_fixed_${criterion}` : `dropdown_${criterion}`;
+          const dropdown = document.getElementById(dropdownId);
+          
+          if (!dropdown) {
+            console.error('Dropdown not found:', dropdownId);
+            return;
+          }
+          
+          // Close all other dropdowns
+          document.querySelectorAll('.multi-select-dropdown').forEach(dd => {
+            if (dd.id !== dropdownId) {
+              dd.style.display = 'none';
+            }
+          });
+          
+          // Toggle current dropdown
+          const isOpening = dropdown.style.display === 'none' || dropdown.style.display === '';
+          
+          if (isOpening) {
+            // Lazy load data if not already loaded
+            if (dropdown.dataset.loaded !== 'true') {
+              console.log(`Lazy loading data for ${criterion}...`);
+              await loadSingleCriterionValues(criterion, isFixed);
+              // Re-initialize handlers for the newly loaded checkboxes
+              initMultiSelectHandlers();
+            }
+            dropdown.style.display = 'block';
+          } else {
+            dropdown.style.display = 'none';
+          }
+        });
+      });
+      
+      // Close dropdowns when clicking outside
+      document.addEventListener('click', function() {
+        document.querySelectorAll('.multi-select-dropdown').forEach(dd => {
+          dd.style.display = 'none';
+        });
+      });
+      
+      // Prevent dropdown from closing when clicking inside
+      document.querySelectorAll('.multi-select-dropdown').forEach(dropdown => {
+        dropdown.addEventListener('click', function(e) {
+          e.stopPropagation();
+        });
+      });
+      
+      // Initialize handlers for checkboxes
+      initMultiSelectHandlers();
+    }
+    
+    // Separate function to attach handlers to dynamically loaded checkboxes
+    function initMultiSelectHandlers() {
+      console.log('=== Initializing multi-select handlers ===');
+      
+      // Handle checkbox changes in multi-select (exclude Select All checkboxes)
+      const allCheckboxes = document.querySelectorAll('.multi-select-option input[type="checkbox"]:not([disabled]):not(.select-all-checkbox)');
+      console.log('Found checkboxes to attach handlers:', allCheckboxes.length);
+      
+      allCheckboxes.forEach((checkbox, index) => {
+        // Check if handler already exists to prevent duplicates
+        if (!checkbox.dataset.handlerAttached) {
+          checkbox.dataset.handlerAttached = 'true';
+          
+          // Use change event for checkbox state changes
+          checkbox.addEventListener('change', function(e) {
+            console.log('>>> Checkbox change event fired:', this.value, 'Checked:', this.checked);
+            updateMultiSelectDisplay(this);
+          });
+          
+          console.log(`Attached change handler to checkbox ${index + 1}:`, checkbox.value);
+        } else {
+          console.log(`Handler already attached to checkbox ${index + 1}:`, checkbox.value);
+        }
+      });
+      
+      // Handle Select All checkbox
+      const selectAllCheckboxes = document.querySelectorAll('.select-all-checkbox');
+      console.log('Found Select All checkboxes:', selectAllCheckboxes.length);
+      
+      selectAllCheckboxes.forEach((selectAllCb, index) => {
+        // Check if handler already exists to prevent duplicates
+        if (!selectAllCb.dataset.handlerAttached) {
+          selectAllCb.dataset.handlerAttached = 'true';
+          selectAllCb.addEventListener('change', function() {
+            const target = this.getAttribute('data-target');
+            // Handle both regular and fixed_ prefixed dropdowns
+            let dropdown = document.getElementById(`dropdown_${target}`);
+            
+            if (!dropdown) {
+              console.error('Select All: dropdown not found for target:', target);
+              return;
+            }
+            
+            const optionsContainer = dropdown.querySelector('.multi-select-options');
+            const checkboxes = optionsContainer.querySelectorAll('input[type="checkbox"]:not([disabled])');
+            
+            const isChecked = this.checked;
+            console.log('Select All clicked for', target, 'Setting to:', isChecked, 'Checkboxes:', checkboxes.length);
+            
+            // Set all checkboxes
+            checkboxes.forEach(cb => {
+              cb.checked = isChecked;
+            });
+            // After toggling all, update the display using the first checkbox (if any)
+            if (checkboxes.length > 0) {
+              updateMultiSelectDisplay(checkboxes[0]);
+            }
+          });
+          console.log(`Attached Select All handler ${index + 1} for:`, selectAllCb.getAttribute('data-target'));
+        }
+      });
+      
+      // Search functionality
+      document.querySelectorAll('.multi-select-search-input').forEach(input => {
+        input.addEventListener('input', function() {
+          const searchTerm = this.value.toLowerCase();
+          const dropdown = this.closest('.multi-select-dropdown');
+          const optionsContainer = dropdown.querySelector('.multi-select-options');
+          const options = optionsContainer.querySelectorAll('.multi-select-option');
+          options.forEach(option => {
+            const text = option.querySelector('span').textContent.toLowerCase();
+            option.style.display = text.includes(searchTerm) ? 'flex' : 'none';
+          });
+        });
+        input.addEventListener('keydown', function(e) {
+          if (e.key === 'Enter') {
+            e.preventDefault();
+            const dropdown = this.closest('.multi-select-dropdown');
+            const optionsContainer = dropdown.querySelector('.multi-select-options');
+            const options = optionsContainer.querySelectorAll('.multi-select-option');
+            for (let option of options) {
+              if (option.style.display !== 'none') {
+                const checkbox = option.querySelector('input[type="checkbox"]');
+                if (checkbox && !checkbox.checked && !checkbox.disabled) {
+                  checkbox.checked = true;
+                  // Trigger change event for any listeners
+                  checkbox.dispatchEvent(new Event('change', { bubbles: true }));
+                  // Optionally, scroll into view
+                  option.scrollIntoView({behavior: 'smooth', block: 'center'});
+                }
+                break;
+              }
+            }
+            return false;
+          }
+        });
+      });
+    }
+    
+    function updateMultiSelectDisplay(checkbox) {
+      const dropdown = checkbox.closest('.multi-select-dropdown');
+      if (!dropdown) {
+        console.error('updateMultiSelectDisplay: dropdown not found for checkbox:', checkbox);
+        return;
+      }
+      
+      const dropdownId = dropdown.id.replace('dropdown_', '');
+      console.log('updateMultiSelectDisplay called for dropdown ID:', dropdownId, 'Checkbox:', checkbox.value, 'Checked:', checkbox.checked);
+      
+      // Find the display element using the same target attribute (with or without fixed_ prefix)
+      const display = document.querySelector(`.multi-select-display[data-target="${dropdownId}"]`);
+      const hiddenInput = dropdown.parentElement.querySelector('.multi-select-value');
+      const placeholder = display ? display.querySelector('.multi-select-placeholder') : null;
+      
+      if (!display || !hiddenInput || !placeholder) {
+        console.error('updateMultiSelectDisplay: missing elements', {display, hiddenInput, placeholder, dropdownId});
+        return;
+      }
+      
+      // Get all checked values (including disabled ones from fixed criteria)
+      const optionsContainer = dropdown.querySelector('.multi-select-options');
+      const checkedBoxes = optionsContainer.querySelectorAll('input[type="checkbox"]:checked');
+      
+      // Separate disabled (fixed) and enabled (user-selected) checkboxes
+      const disabledChecked = Array.from(checkedBoxes).filter(cb => cb.disabled);
+      const enabledChecked = Array.from(checkedBoxes).filter(cb => !cb.disabled);
+      
+      // If there are disabled checkboxes (fixed criteria), ONLY show those in display
+      // Otherwise show all enabled checked values
+      const boxesToDisplay = disabledChecked.length > 0 ? disabledChecked : enabledChecked;
+      
+      const selectedValues = Array.from(boxesToDisplay).map(cb => cb.value);
+      const selectedLabels = Array.from(boxesToDisplay).map(cb => cb.parentElement.querySelector('span').textContent);
+      
+      console.log('Selected values:', selectedValues);
+      console.log('Selected labels:', selectedLabels);
+      
+      // Update Select All checkbox state
+      const selectAllCb = dropdown.querySelector('.select-all-checkbox');
+      if (selectAllCb) {
+        const allCheckboxes = optionsContainer.querySelectorAll('input[type="checkbox"]:not([disabled])');
+        if (allCheckboxes.length > 0) {
+          const enabledCheckedCount = enabledChecked.length;
+          const allChecked = enabledCheckedCount === allCheckboxes.length;
+          const someChecked = enabledCheckedCount > 0 && enabledCheckedCount < allCheckboxes.length;
+          
+          selectAllCb.checked = allChecked;
+          selectAllCb.indeterminate = someChecked;
+        }
+      }
+      
+      // Update display: render selected labels as tags (removable on hover/click)
+      placeholder.innerHTML = '';
+      if (selectedLabels.length > 0) {
+        selectedLabels.forEach((lbl, idx) => {
+          const tag = document.createElement('span');
+          tag.className = 'multi-select-tag multi-select-tag-removable';
+          tag.textContent = lbl;
+          tag.title = 'Click to remove';
+          tag.style.cursor = 'pointer';
+          // Remove handler
+          tag.onclick = function(e) {
+            e.stopPropagation();
+            // Find the corresponding checkbox by value
+            const valueToRemove = selectedValues[idx];
+            const optionsContainer = dropdown.querySelector('.multi-select-options');
+            const checkboxes = optionsContainer.querySelectorAll('input[type="checkbox"]');
+            for (let cb of checkboxes) {
+              if (cb.value === valueToRemove && !cb.disabled) {
+                cb.checked = false;
+                cb.dispatchEvent(new Event('change', { bubbles: true }));
+                break;
+              }
+            }
+          };
+          placeholder.appendChild(tag);
+        });
+        placeholder.style.color = '#222';
+      } else {
+        placeholder.textContent = 'Select values...';
+        placeholder.style.color = '#999';
+      }
+      
+      // Update hidden input
+      hiddenInput.value = selectedValues.join(',');
+      console.log('Updated hidden input value:', hiddenInput.value);
+      
+      // Highlight selected options
+      dropdown.querySelectorAll('.multi-select-option').forEach(opt => {
+        const cb = opt.querySelector('input[type="checkbox"]');
+        if (cb && cb.checked && !cb.disabled) {
+          opt.classList.add('multi-select-selected');
+        } else {
+          opt.classList.remove('multi-select-selected');
+        }
+      });
+    }
+    
+    // Load unique values for all criteria on page load
+    async function loadCriteriaValues() {
+      // This function is kept for backward compatibility but now does nothing
+      // Data is loaded lazily when dropdown is clicked
+      console.log('loadCriteriaValues called - using lazy loading approach');
+    }
+    
+    async function loadSingleCriterionValues(criterion, isFixedCriteria = false) {
+      // For fixed criteria, use the "fixed_" prefix for dropdown ID
+      const dropdownId = isFixedCriteria ? `dropdown_fixed_${criterion}` : `dropdown_${criterion}`;
+      const multiSelectDropdown = document.getElementById(dropdownId);
+      
+      if (!multiSelectDropdown) {
+        console.error('Dropdown not found:', dropdownId);
+        return;
+      }
+      
+      // Check if already loaded
+      if (multiSelectDropdown.dataset.loaded === 'true') {
+        console.log(`Values for ${criterion} already loaded`);
+        return;
+      }
+      
+      try {
+        console.log('Fetching values for:', criterion, 'Fixed:', isFixedCriteria, 'Dropdown ID:', dropdownId);
+        
+        // Show loader
+        showLoader(`Loading ${criterion.replace(/_/g, ' ')} options...`);
+        
+        const optionsContainer = multiSelectDropdown.querySelector('.multi-select-options');
+        optionsContainer.innerHTML = '<label class="multi-select-option"><input type="checkbox" disabled><span>Loading...</span></label>';
+        
+        const response = await fetch(`/api/criteria-values/${criterion}`);
+        if (response.ok) {
+          const data = await response.json();
+          console.log(`Loaded ${data.values.length} values for ${criterion}`);
+          if (criterion === 'therapy_area') {
+            console.log('=== THERAPY AREA VALUES ===');
+            console.log(data.values);
+            console.log('===========================');
+          }
+          
+          // Handle custom multi-select dropdown
+          optionsContainer.innerHTML = '';
+          
+          if (data.values && data.values.length > 0) {
+            data.values.forEach(value => {
+              const label = document.createElement('label');
+              label.className = 'multi-select-option';
+              
+              const checkbox = document.createElement('input');
+              checkbox.type = 'checkbox';
+              checkbox.value = value;
+              
+              // Attach change event handler immediately to newly created checkbox
+              checkbox.addEventListener('change', function() {
+                console.log('>>> Checkbox changed (inline):', this.value, 'Checked:', this.checked);
+                updateMultiSelectDisplay(this);
+              });
+              
+              const span = document.createElement('span');
+              span.textContent = value;
+              
+              label.appendChild(checkbox);
+              label.appendChild(span);
+              optionsContainer.appendChild(label);
+            });
+            
+            console.log(`Attached inline handlers to ${data.values.length} checkboxes for ${criterion}`);
+            if (criterion === 'therapy_area') {
+              console.log('Therapy area options in DOM:', optionsContainer.querySelectorAll('.multi-select-option').length);
+            }
+          }
+          
+          // Mark as loaded
+          multiSelectDropdown.dataset.loaded = 'true';
+          
+          // Hide loader
+          hideLoader();
+        }
+      } catch (error) {
+        console.error(`Error loading values for ${criterion}:`, error);
+        const optionsContainer = multiSelectDropdown.querySelector('.multi-select-options');
+        optionsContainer.innerHTML = '<label class="multi-select-option"><input type="checkbox" disabled><span>Error loading data</span></label>';
+        
+        // Hide loader
+        hideLoader();
+      }
+    }
+    
+    // Move selected criteria to top
+    const criteriaContainer = document.getElementById('criteriaContainer');
+    
+    function sortCriteria() {
+      const searchInput = document.getElementById('criteriaSearch');
+      // Only sort regular criteria items, not fixed criteria
+      const items = Array.from(criteriaContainer.querySelectorAll('.criteria-item:not(.fixed-criteria-item)'));
+      const searchTerm = searchInput ? searchInput.value.toLowerCase().trim() : '';
+      
+      // Sort: checked items first, then unchecked
+      items.sort((a, b) => {
+        const aCheckbox = a.querySelector('input[type="checkbox"][name^="criteria_"]');
+        const bCheckbox = b.querySelector('input[type="checkbox"][name^="criteria_"]');
+        const aChecked = aCheckbox ? aCheckbox.checked : false;
+        const bChecked = bCheckbox ? bCheckbox.checked : false;
+        
+        if (aChecked && !bChecked) return -1;
+        if (!aChecked && bChecked) return 1;
+        return 0;
+      });
+      
+      // Re-append in sorted order
+      items.forEach(item => {
+        criteriaContainer.appendChild(item);
+      });
+      
+      // Re-apply search filter if active
+      if (searchTerm) {
+        applySearchFilter(searchTerm);
+      }
+    }
+    
+    // Attach change listeners to criteria checkboxes to trigger sorting
+    function attachSortingListeners() {
+      const criteriaCheckboxes = criteriaContainer.querySelectorAll('.criteria-item:not(.fixed-criteria-item) input[type="checkbox"][name^="criteria_"]');
+      criteriaCheckboxes.forEach(checkbox => {
+        checkbox.addEventListener('change', function() {
+          console.log('Criteria checkbox changed, sorting...');
+          sortCriteria();
+        });
+      });
+    }
+    
+    // Call this after page loads
+    attachSortingListeners();
+    
+    // Reset Criteria Selection & Weightage section
+    document.getElementById('resetCriteria').addEventListener('click', function() {
+      const criteriaContainer = document.getElementById('criteriaContainer');
+      const regularCriteriaItems = criteriaContainer.querySelectorAll('.criteria-item:not(.fixed-criteria-item)');
+      
+      regularCriteriaItems.forEach(item => {
+        const inputType = item.getAttribute('data-input-type');
+        
+        // Uncheck the criteria checkbox
+        const checkbox = item.querySelector('input[type="checkbox"][name^="criteria_"]');
+        if (checkbox) {
+          checkbox.checked = false;
+        }
+        
+        // Reset weightage input
+        const weightageInput = item.querySelector('input[name^="weightage_"]');
+        if (weightageInput) {
+          weightageInput.value = '';
+        }
+        
+        // Reset values based on input type
+        if (inputType === 'number') {
+          // Reset numerical/date inputs
+          const valueInput = item.querySelector('input[name^="value_"]');
+          const comparisonSelect = item.querySelector('select[name^="comparison_"]');
+          if (valueInput) valueInput.value = '';
+          if (comparisonSelect) comparisonSelect.value = '>';
+        } else {
+          // Reset multi-select dropdown
+          const hiddenInput = item.querySelector('.multi-select-value');
+          const placeholder = item.querySelector('.multi-select-placeholder');
+          const dropdown = item.querySelector('.multi-select-dropdown');
+          
+          if (hiddenInput) hiddenInput.value = '';
+          if (placeholder) {
+            placeholder.textContent = 'Select values...';
+            placeholder.style.color = '#999';
+          }
+          
+          // Uncheck all checkboxes in dropdown
+          if (dropdown) {
+            const checkboxes = dropdown.querySelectorAll('input[type="checkbox"]');
+            checkboxes.forEach(cb => {
+              if (!cb.classList.contains('select-all-checkbox')) {
+                cb.checked = false;
+              }
+            });
+            
+            // Reset select all checkbox
+            const selectAllCb = dropdown.querySelector('.select-all-checkbox');
+            if (selectAllCb) {
+              selectAllCb.checked = false;
+              selectAllCb.indeterminate = false;
+            }
+          }
+        }
+      });
+      
+      // Re-sort criteria (unchecked items go to bottom)
+      sortCriteria();
+      
+      console.log('Criteria Selection & Weightage section reset');
+    });
+    
+    // Criteria search functionality
+    const searchInput = document.getElementById('criteriaSearch');
+    const searchCount = document.getElementById('searchCount');
+    const criteriaItems = document.querySelectorAll('.criteria-item');
+    
+    function applySearchFilter(searchTerm) {
+      let visibleCount = 0;
+      
+      criteriaItems.forEach(item => {
+        const label = item.querySelector('.criteria-label');
+        const text = label ? label.textContent.toLowerCase() : '';
+        
+        if (searchTerm === '' || text.includes(searchTerm)) {
+          item.classList.remove('hidden');
+          visibleCount++;
+        } else {
+          item.classList.add('hidden');
+        }
+      });
+      
+      if (searchTerm) {
+        searchCount.textContent = `${visibleCount} of ${criteriaItems.length} criteria`;
+      } else {
+        searchCount.textContent = '';
+      }
+      
+      return visibleCount;
+    }
+    
+    searchInput.addEventListener('input', (e) => {
+      const searchTerm = e.target.value.toLowerCase().trim();
+      applySearchFilter(searchTerm);
+    });
+    
+    // Handle criteria checkbox changes to clear selections when unchecked
+    function initCriteriaCheckboxHandlers() {
+      const criteriaContainer = document.getElementById('criteriaContainer');
+      if (!criteriaContainer) return;
+      
+      // Get all criteria checkboxes from Criteria Selection section (not fixed criteria)
+      const criteriaCheckboxes = criteriaContainer.querySelectorAll('.criteria-item:not(.fixed-criteria-item) input[name^="criteria_"]');
+      
+      criteriaCheckboxes.forEach(checkbox => {
+        checkbox.addEventListener('change', function() {
+          const criterionName = this.name.replace('criteria_', '');
+          const item = this.closest('.criteria-item');
+          
+          if (!this.checked) {
+            console.log(`Criteria ${criterionName} unchecked - clearing selections`);
+            
+            // Clear dropdown selections
+            const dropdown = item.querySelector(`#dropdown_${criterionName}`);
+            if (dropdown) {
+              const checkboxes = dropdown.querySelectorAll('input[type="checkbox"]:not(.select-all-checkbox)');
+              checkboxes.forEach(cb => {
+                if (!cb.disabled) { // Don't modify disabled checkboxes (fixed criteria)
+                  cb.checked = false;
+                }
+              });
+              
+              // Clear the Select All checkbox
+              const selectAllCb = dropdown.querySelector('.select-all-checkbox');
+              if (selectAllCb) {
+                selectAllCb.checked = false;
+              }
+              
+              // Remove highlight from all options
+              dropdown.querySelectorAll('.multi-select-option').forEach(opt => {
+                opt.classList.remove('multi-select-selected');
+              });
+            }
+            
+            // Clear the display
+            const display = item.querySelector('.multi-select-display .multi-select-placeholder');
+            if (display) {
+              display.textContent = 'Select values...';
+              display.style.color = '#999';
+            }
+            
+            // Force clear the display wrapper
+            const wrapper = item.querySelector('.multi-select-wrapper');
+            if (wrapper) {
+              const wrapperDisplay = wrapper.querySelector('.multi-select-display');
+              if (wrapperDisplay) {
+                wrapperDisplay.classList.remove('has-selection');
+              }
+            }
+            
+            // Clear hidden input
+            const hiddenInput = item.querySelector('.multi-select-value');
+            if (hiddenInput) {
+              hiddenInput.value = '';
+            }
+            
+            // Clear numerical input if exists
+            const numericalInput = item.querySelector(`input[name="value_${criterionName}"]`);
+            if (numericalInput) {
+              numericalInput.value = '';
+            }
+            
+            // Clear weightage
+            const weightageInput = item.querySelector(`input[name="weightage_${criterionName}"]`);
+            if (weightageInput && !weightageInput.disabled) { // Don't clear if it's "Fixed"
+              weightageInput.value = '';
+            }
+          }
+        });
+      });
+    }
+    
+    // Handle fixed criteria checkbox changes to clear selections when unchecked
+    function initFixedCriteriaCheckboxHandlers() {
+      const fixedSection = document.getElementById('fixedCriteriaSection');
+      if (!fixedSection) {
+        console.log('Fixed criteria section not found');
+        return;
+      }
+      
+      // Get all fixed criteria checkboxes
+      const fixedCheckboxes = fixedSection.querySelectorAll('.fixed-criteria-checkbox');
+      console.log('Found fixed criteria checkboxes:', fixedCheckboxes.length);
+      
+      fixedCheckboxes.forEach((checkbox, index) => {
+        checkbox.addEventListener('change', function() {
+          const item = this.closest('.criteria-item');
+          const criterionName = item ? item.getAttribute('data-criterion') : null;
+          
+          console.log(`Fixed checkbox ${index} changed:`, criterionName, 'Checked:', this.checked);
+          
+          if (!this.checked && criterionName) {
+            console.log(`Fixed criteria ${criterionName} unchecked - clearing selections`);
+            
+            // Clear all option checkboxes in the dropdown
+            const dropdownId = `dropdown_fixed_${criterionName}`;
+            const dropdown = document.getElementById(dropdownId);
+            
+            if (dropdown) {
+              // Get checkboxes from the options container only (not the select-all)
+              const optionsContainer = dropdown.querySelector('.multi-select-options');
+              const optionCheckboxes = optionsContainer ? optionsContainer.querySelectorAll('input[type="checkbox"]') : [];
+              console.log(`Found ${optionCheckboxes.length} option checkboxes for ${criterionName}`);
+              
+              optionCheckboxes.forEach(optionCb => {
+                console.log(`Unchecking: ${optionCb.value}, was checked: ${optionCb.checked}`);
+                optionCb.checked = false;
+              });
+              
+              // Remove highlight from selected options
+              dropdown.querySelectorAll('.multi-select-option').forEach(opt => {
+                opt.classList.remove('multi-select-selected');
+              });
+              
+              // Clear the Select All checkbox for this dropdown
+              const selectAllCb = dropdown.querySelector('.select-all-checkbox');
+              if (selectAllCb) {
+                selectAllCb.checked = false;
+                selectAllCb.indeterminate = false;
+                console.log(`Cleared Select All checkbox for ${criterionName}`);
+              }
+              
+              // Reset loaded state
+              dropdown.dataset.loaded = 'false';
+            }
+            
+            // Clear the wrapper display - MUST do this before clearing hidden input
+            const wrapper = item.querySelector('.multi-select-wrapper');
+            if (wrapper) {
+              const wrapperPlaceholder = wrapper.querySelector('.multi-select-placeholder');
+              if (wrapperPlaceholder) {
+                console.log(`Wrapper placeholder before: "${wrapperPlaceholder.textContent}"`);
+                wrapperPlaceholder.textContent = 'Select values...';
+                wrapperPlaceholder.style.color = '#999';
+                console.log(`Wrapper placeholder after: "${wrapperPlaceholder.textContent}"`);
+              }
+              
+              // Remove highlight from all options
+              const allOptions = wrapper.querySelectorAll('.multi-select-option');
+              allOptions.forEach(opt => {
+                opt.classList.remove('multi-select-selected');
+              });
+              
+              // Force clear the display
+              const display = wrapper.querySelector('.multi-select-display');
+              if (display) {
+                display.classList.remove('has-selection');
+              }
+            }
+            
+            // Clear the hidden input - MUST do this LAST
+            const hiddenInput = document.querySelector(`input[name="value_${criterionName}"]`);
+            if (hiddenInput) {
+              console.log(`Hidden input before: "${hiddenInput.value}"`);
+              hiddenInput.value = '';
+              console.log(`Hidden input after: "${hiddenInput.value}"`);
+            }
+            
+            console.log(`=== Finished clearing ${criterionName} ===`);
+          }
+          
+          // Update "Select All Fixed Criteria" checkbox state
+          updateSelectAllFixedState();
+        });
+      });
+      
+      console.log('Fixed criteria checkbox handlers initialized');
+    }
+    
+    // Update the "Select All Fixed Criteria" checkbox based on individual checkboxes
+    function updateSelectAllFixedState() {
+      const selectAllFixed = document.getElementById('selectAllFixedCriteria');
+      if (!selectAllFixed) return;
+      
+      const fixedCheckboxes = document.querySelectorAll('.fixed-criteria-checkbox');
+      const checkedCount = Array.from(fixedCheckboxes).filter(cb => cb.checked).length;
+      const totalCount = fixedCheckboxes.length;
+      
+      if (checkedCount === 0) {
+        selectAllFixed.checked = false;
+        selectAllFixed.indeterminate = false;
+      } else if (checkedCount === totalCount) {
+        selectAllFixed.checked = true;
+        selectAllFixed.indeterminate = false;
+      } else {
+        selectAllFixed.checked = false;
+        selectAllFixed.indeterminate = true;
+      }
+    }
+    
+    // Form submission - Collect criteria from Criteria Selection with weightage validation
+    document.getElementById('launchForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      
+      // Collect selected criteria from Criteria Selection section (not fixed criteria)
+      const selectedCriteria = {};
+      const criteriaValues = {};
+      const weightages = {};
+      const thresholds = {};
+      
+      // Get criteria list dynamically from DOM - ONLY from Criteria Selection section (exclude fixed criteria)
+      const criteriaContainer = document.getElementById('criteriaContainer');
+      const regularCriteriaItems = criteriaContainer.querySelectorAll('.criteria-item:not(.fixed-criteria-item)');
+      
+      console.log('Collecting criteria from', regularCriteriaItems.length, 'regular criteria items');
+      
+      regularCriteriaItems.forEach(item => {
+        const criterion = item.getAttribute('data-criterion');
+        const inputType = item.getAttribute('data-input-type');
+        const checkbox = item.querySelector(`input[name="criteria_${criterion}"]`);
+        const isSelected = checkbox && checkbox.checked;
+        const weightageInput = item.querySelector(`input[name="weightage_${criterion}"]`);
+        const weightage = weightageInput ? weightageInput.value : null;
+        
+        console.log(`Criterion ${criterion}: Selected=${isSelected}, Weightage=${weightage}, InputType=${inputType}`);
+        
+        if (isSelected) {
+          selectedCriteria[criterion] = true;
+          
+          // Check if this is a numerical/date input or dropdown
+          if (inputType === 'number') {
+            // Numerical input with comparison operator
+            const valueInput = item.querySelector(`input[name="value_${criterion}"]`);
+            const comparisonSelect = item.querySelector(`select[name="comparison_${criterion}"]`);
+            
+            if (valueInput && valueInput.value && comparisonSelect) {
+              // Format: "operator:value" (e.g., ">:1000" or "<=:50")
+              criteriaValues[criterion] = `${comparisonSelect.value}:${valueInput.value}`;
+            } else {
+              criteriaValues[criterion] = null;
+            }
+          } else {
+            // Multi-select dropdown (hidden input)
+            const hiddenInput = item.querySelector(`input[name="value_${criterion}"].multi-select-value`);
+            if (hiddenInput) {
+              criteriaValues[criterion] = hiddenInput.value || null;
+            }
+          }
+          
+          // Store weightage as numeric value (skip "Fixed" values)
+          const parsedWeightage = parseFloat(weightage);
+          if (!isNaN(parsedWeightage)) {
+            weightages[criterion] = parsedWeightage;
+          }
+          // Collect threshold input if present (for sales criteria)
+          const thresholdInput = item.querySelector(`input[name="threshold_${criterion}"]`);
+          if (thresholdInput && thresholdInput.value !== '') {
+            const t = parseFloat(thresholdInput.value);
+            if (!isNaN(t)) thresholds[criterion] = t;
+          }
+        }
+      });
+      
+      console.log('Selected criteria (regular):', selectedCriteria);
+      console.log('Weightages (regular numeric):', weightages);
+
+      // Also include fixed criteria selections (these should be used as filters)
+      const fixedSelected = {};
+      document.querySelectorAll('.fixed-criteria-checkbox:checked').forEach(cb => {
+        const item = cb.closest('.criteria-item');
+        const criterionName = item ? item.getAttribute('data-criterion') : null;
+        if (criterionName) {
+          fixedSelected[criterionName] = true;
+          // Get hidden input value for fixed criterion
+          const hiddenInput = document.querySelector(`input[name="value_${criterionName}"]`);
+          const inputValue = hiddenInput ? (hiddenInput.value || null) : null;
+          criteriaValues[criterionName] = inputValue;
+          // Mark weightage as Fixed
+          weightages[criterionName] = 'Fixed';
+          // capture threshold for fixed criteria if present
+          const fixedThreshold = document.querySelector(`input[name="threshold_${criterionName}"]`);
+          if (fixedThreshold && fixedThreshold.value !== '') {
+            const t = parseFloat(fixedThreshold.value);
+            if (!isNaN(t)) thresholds[criterionName] = t;
+          }
+        }
+      });
+
+      // Merge fixedSelected into selectedCriteria
+      Object.keys(fixedSelected).forEach(k => { selectedCriteria[k] = true; });
+
+      console.log('Merged selected criteria (including fixed):', selectedCriteria);
+      console.log('Merged weightages (including Fixed):', weightages);
+      
+      // Calculate total weightage (only numeric values, no "Fixed")
+      const totalWeightage = Object.values(weightages).reduce((sum, val) => {
+        if (typeof val === 'number' && !isNaN(val)) {
+          return sum + val;
+        }
+        return sum;
+      }, 0);
+      
+      console.log('Total weightage:', totalWeightage);
+      
+      // Validate total weightage is 100%
+      if (Math.abs(totalWeightage - 100) > 0.01) {
+        showErrorModal(`Total weightage must be 100%. Current total: ${totalWeightage.toFixed(2)}%`);
+        return;
+      }
+      
+      // Check if at least one criteria is selected
+      if (Object.keys(selectedCriteria).length === 0) {
+        showErrorModal('Please select at least one criteria from the Criteria Selection section and assign weightages that sum to 100%.');
+        return;
+      }
+      
+      const data = {
+        selected_criteria: selectedCriteria,
+        criteria_values: criteriaValues,
+        weightages: weightages
+      };
+      // include thresholds if any
+      if (Object.keys(thresholds).length > 0) data.thresholds = thresholds;
+      
+      showLoader('Finding analogs and generating results...');
+      
+      try {
+        const response = await fetch('/api/launch', {
+          method: 'POST',
+          headers: {'Content-Type': 'application/json'},
+          body: JSON.stringify(data)
+        });
+        
+        const result = await response.json();
+        
+        if (response.ok) {
+          // Check if no results
+          if (result.no_results) {
+            let tableHTML = '<div class="result-table">';
+            tableHTML += `<div class="filter-info-result" style="background:#fff3e0; padding:20px; border-radius:5px; border-left:4px solid #ff9800;">`;
+            tableHTML += `<p style="color:#e65100; font-weight:600; margin:0; font-size:16px;">`;
+            tableHTML += `⚠ ${result.message}`;
+            tableHTML += `</p>`;
+            tableHTML += `<p style="color:#666; margin:10px 0 0 0; font-size:14px;">`;
+            tableHTML += `No records match your selected criteria. Please adjust your filters and try again.`;
+            tableHTML += `</p>`;
+            tableHTML += `</div>`;
+            tableHTML += '</div>';
+            
+            document.getElementById('resultContent').innerHTML = tableHTML;
+            document.getElementById('launchResult').style.display = 'block';
+            document.getElementById('launchResult').scrollIntoView({ behavior: 'smooth' });
+            hideLoader();
+            return;
+          }
+          
+          // Create tabular display
+          let tableHTML = '<div class="result-table">';
+          
+          // Show filtering information if available
+          if (result.filtered_count !== undefined && result.total_count !== undefined) {
+            tableHTML += `<div class="filter-info-result" style="background:#e8f5e9; padding:15px; border-radius:5px; margin-bottom:20px;">`;
+            tableHTML += `<p style="color:#2e7d32; font-weight:600; margin:0; font-size:16px;">`;
+            tableHTML += `✓ ${result.message}`;
+            tableHTML += `</p>`;
+            if (result.output_file) {
+              tableHTML += `<p style="color:#555; margin:5px 0 0 0; font-size:14px;">`;
+              tableHTML += `📁 Results saved to: <strong>${result.output_file}</strong>`;
+              tableHTML += `</p>`;
+            }
+            tableHTML += `</div>`;
+          }
+          
+          tableHTML += '<h4>Selected Criteria Summary</h4>';
+          tableHTML += '<table class="criteria-table">';
+          tableHTML += '<thead><tr><th>Criterion</th><th>Selected Value</th><th>Weightage (%)</th></tr></thead>';
+          tableHTML += '<tbody>';
+          
+          result.selected_criteria.forEach(criterion => {
+            const value = result.criteria_values[criterion] || 'Not specified';
+            const weightage = result.weightages[criterion];
+            const displayName = criterion.replace(/_/g, ' ').replace(/\b\w/g, l => l.toUpperCase());
+            
+            // Display "Fixed" or percentage
+            const weightageDisplay = weightage === 'Fixed' ? 'Fixed' : `${weightage}%`;
+            
+            tableHTML += `<tr>
+              <td data-label="Criterion"><strong>${displayName}</strong></td>
+              <td data-label="Selected Value">${value}</td>
+              <td data-label="Weightage (%)">${weightageDisplay}</td>
+            </tr>`;
+          });
+          
+          tableHTML += '</tbody>';
+          tableHTML += '<tfoot><tr><td colspan="3"><strong>Total Weightage: ' + result.total_weightage + '%</strong></td></tr></tfoot>';
+          tableHTML += '</table>';
+          tableHTML += `<p class="info-text"><em>Request ID: ${result.request_id}</em></p>`;
+          // If backend provided selected columns and rows, render them as a table
+          if (result.rows && Array.isArray(result.rows) && result.rows.length > 0) {
+            const selCols = result.selected_columns || Object.keys(result.rows[0] || {});
+            tableHTML += '<h4 style="margin-top:18px;">Filtered Results — Selected Columns</h4>';
+            tableHTML += '<div class="table-responsive">';
+            tableHTML += '<table class="criteria-table">';
+            // header
+            tableHTML += '<thead><tr>';
+            selCols.forEach(c => {
+              tableHTML += `<th>${c}</th>`;
+            });
+            tableHTML += '</tr></thead>';
+            // body
+            tableHTML += '<tbody>';
+            result.rows.forEach(r => {
+              tableHTML += '<tr>';
+              selCols.forEach(c => {
+                const cell = r[c] !== undefined && r[c] !== null ? String(r[c]) : '';
+                tableHTML += `<td data-label="${c}">${cell}</td>`;
+              });
+              tableHTML += '</tr>';
+            });
+            tableHTML += '</tbody>';
+            tableHTML += '</table>';
+            tableHTML += '</div>';
+            if (result.rows_truncated) {
+              tableHTML += `<p style="color:#666; font-size:0.9rem; margin-top:8px;">Showing first ${result.rows.length} of ${result.rows_total} rows. Download the full results file to see all rows.</p>`;
+            }
+          }
+          tableHTML += '</div>';
+          
+          document.getElementById('resultContent').innerHTML = tableHTML;
+          document.getElementById('launchResult').style.display = 'block';
+          document.getElementById('launchResult').scrollIntoView({ behavior: 'smooth' });
+          hideLoader();
+        } else {
+          hideLoader();
+          showErrorModal('Error: ' + (result.error || 'Unknown error'));
+        }
+      } catch (error) {
+        hideLoader();
+        showErrorModal('Request failed: ' + error.message);
+      }
+    });
+    
+    // Initialize everything when page loads
+    window.addEventListener('DOMContentLoaded', function() {
+      console.log('=== DOM loaded, initializing page... ===');
+      try {
+        // Prevent Enter in criteria search from submitting the form
+        var criteriaSearch = document.getElementById('criteriaSearch');
+        if (criteriaSearch) {
+          criteriaSearch.addEventListener('keydown', function(e) {
+            if (e.key === 'Enter') {
+              e.preventDefault();
+              // Find first visible criteria item and check its checkbox
+              const criteriaContainer = document.getElementById('criteriaContainer');
+              const items = criteriaContainer.querySelectorAll('.criteria-item:not(.fixed-criteria-item)');
+              for (let item of items) {
+                if (item.style.display !== 'none') {
+                  const checkbox = item.querySelector('input[type="checkbox"]');
+                  if (checkbox && !checkbox.checked && !checkbox.disabled) {
+                    checkbox.checked = true;
+                    // Optionally, scroll into view
+                    item.scrollIntoView({behavior: 'smooth', block: 'center'});
+                  }
+                  break;
+                }
+              }
+              return false;
+            }
+          });
+          criteriaSearch.addEventListener('input', function() {
+            const searchTerm = this.value.toLowerCase();
+            const criteriaContainer = document.getElementById('criteriaContainer');
+            const items = criteriaContainer.querySelectorAll('.criteria-item:not(.fixed-criteria-item)');
+            let visibleCount = 0;
+            items.forEach(item => {
+              const label = item.querySelector('.criteria-label');
+              const text = label ? label.textContent.toLowerCase() : '';
+              if (text.includes(searchTerm)) {
+                item.style.display = 'grid';
+                visibleCount++;
+              } else {
+                item.style.display = 'none';
+              }
+            });
+            // Update count
+            var searchCount = document.getElementById('searchCount');
+            if (searchCount) {
+              if (searchTerm && searchTerm.length > 0) {
+                searchCount.textContent = visibleCount + ' found';
+              } else {
+                searchCount.textContent = '';
+              }
+            }
+          });
+        }
+        // Initialize Select All Fixed Criteria checkbox handler
+        const selectAllFixed = document.getElementById('selectAllFixedCriteria');
+        console.log('selectAllFixed element:', selectAllFixed);
+        if (selectAllFixed) {
+          selectAllFixed.addEventListener('change', function() {
+            console.log('Select All Fixed changed:', this.checked);
+            const fixedCheckboxes = document.querySelectorAll('.fixed-criteria-checkbox');
+            console.log('Found fixed checkboxes:', fixedCheckboxes.length);
+            fixedCheckboxes.forEach(cb => {
+              cb.checked = this.checked;
+            });
+          });
+        }
+        // Initialize fixed criteria checkbox handlers
+        initFixedCriteriaCheckboxHandlers();
+        // Initialize criteria checkbox handlers for Criteria Selection section
+        initCriteriaCheckboxHandlers();
+        // Initialize multi-select dropdowns
+        console.log('Calling initMultiSelect...');
+        if (typeof initMultiSelect === 'function') {
+          initMultiSelect();
+          console.log('initMultiSelect completed - data will load lazily when dropdowns are clicked');
+        } else {
+          console.error('initMultiSelect is not defined!');
+        }
+      } catch (error) {
+        console.error('Error during initialization:', error);
+      }
+    });
+  </script>
+  </div>
+{% endblock %}
